@@ -360,15 +360,10 @@
     searchFilter: '',
     timer: null,
     liveBridge: false,
-    sourceLabel: 'Loading…',
-    sourceClass: '',
   };
 
   /* DOM Refs */
   const el = {
-    sourceBadge: document.getElementById('sourceBadge'),
-    sourceLabel: document.getElementById('sourceLabel'),
-    memBadge: document.getElementById('memBadge'),
     explainToggleBtn: document.getElementById('explainToggleBtn'),
     loadJsonBtn: document.getElementById('loadJsonBtn'),
     jsonFileInput: document.getElementById('jsonFileInput'),
@@ -415,13 +410,6 @@
     stdoutPanel: document.getElementById('stdoutPanel'),
   };
 
-  function setSource(label, cssClass = '') {
-    state.sourceLabel = label;
-    state.sourceClass = cssClass;
-    el.sourceLabel.textContent = label;
-    el.sourceBadge.className = 'status-pill' + (cssClass ? ` ${cssClass}` : '');
-  }
-
   function showFeedback(text, kind = '') {
     if (!text) {
       el.opFeedback.hidden = true;
@@ -465,9 +453,6 @@
     const nodes = step.nodes || [];
 
     /* Header & KPIs */
-    const mem = trace.memory || { allocations: 0, frees: 0, liveNodes: 0 };
-    el.memBadge.textContent = `alloc ${mem.allocations} · free ${mem.frees} · live ${mem.liveNodes}`;
-
     if (nodes[0]) {
       el.kpiNowTitle.textContent = `[S${nodes[0].songID}] ${nodes[0].title}`;
       el.kpiNowMeta.textContent = `${nodes[0].artist} · ${nodes[0].durationFmt}`;
@@ -700,7 +685,6 @@
         if (res.ok) {
           state.trace = data;
           state.activeStep = data.steps.length - 1;
-          setSource('Live C11 Binary');
           const last = data.steps[state.activeStep];
           showFeedback(last.explain, last.kind === 'error' ? 'error' : 'ok');
           render();
@@ -708,7 +692,6 @@
         }
         if (data.blockedByOS) {
           state.liveBridge = false;
-          setSource('Interactive Mirror (OS blocked .exe)', 'mirror');
         }
       } catch {
         state.liveBridge = false;
@@ -718,11 +701,6 @@
     const mirrorTrace = runMirrorTrace(commands, state.explain);
     state.trace = mirrorTrace;
     state.activeStep = mirrorTrace.steps.length - 1;
-    if (state.sourceLabel.startsWith('Loading')) {
-      setSource('Interactive Mirror', 'mirror');
-    } else if (!state.liveBridge && !state.sourceLabel.includes('Mirror')) {
-      setSource('Interactive Mirror', 'mirror');
-    }
     const last = mirrorTrace.steps[state.activeStep];
     showFeedback(last.explain, last.kind === 'error' ? 'error' : 'ok');
     render();
@@ -798,7 +776,6 @@
         stopPlayback();
         state.trace = parsed;
         state.activeStep = Math.min(4, parsed.steps.length - 1);
-        setSource(`Loaded: ${file.name}`);
         showFeedback(`Loaded ${parsed.steps.length} steps from ${file.name}.`, 'ok');
         render();
       } catch (err) {
@@ -912,10 +889,6 @@
         if (Array.isArray(json.steps) && json.steps.length) {
           state.trace = json;
           state.activeStep = Math.min(4, json.steps.length - 1);
-          const lbl = json.source === 'precomputed-q11-mirror'
-            ? 'dist/trace.json (Q11 Snapshot)'
-            : 'dist/trace.json (C Export)';
-          setSource(lbl, json.source === 'precomputed-q11-mirror' ? 'mirror' : '');
           render();
           return;
         }
@@ -926,7 +899,6 @@
 
     state.trace = runMirrorTrace(Q11_COMMANDS, state.explain);
     state.activeStep = Math.min(4, state.trace.steps.length - 1);
-    setSource('Interactive Mirror', 'mirror');
     render();
   }
 
