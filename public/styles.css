@@ -696,6 +696,14 @@ input[type="number"]:focus {
   background: var(--well-strong);
 }
 
+.btn-insert-front:hover:not(:disabled),
+.btn-insert-front:focus:not(:disabled),
+.btn-insert-front:active:not(:disabled) {
+  background: var(--cobalt);
+  border-color: var(--cobalt);
+  color: #fdfbf7;
+}
+
 .btn-ghost {
   background: transparent;
   color: var(--text-secondary);
