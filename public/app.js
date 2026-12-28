@@ -372,7 +372,6 @@
     explainToggleBtn: document.getElementById('explainToggleBtn'),
     loadJsonBtn: document.getElementById('loadJsonBtn'),
     jsonFileInput: document.getElementById('jsonFileInput'),
-    themeToggleBtn: document.getElementById('themeToggleBtn'),
     kpiNowTitle: document.getElementById('kpiNowTitle'),
     kpiNowMeta: document.getElementById('kpiNowMeta'),
     kpiNextTitle: document.getElementById('kpiNextTitle'),
@@ -785,13 +784,6 @@
     el.explainToggleBtn.classList.toggle('active', state.explain);
     el.explainToggleBtn.setAttribute('aria-pressed', String(state.explain));
     render();
-  });
-
-  el.themeToggleBtn.addEventListener('click', () => {
-    const root = document.documentElement;
-    const isDark = root.getAttribute('data-theme') === 'dark';
-    root.setAttribute('data-theme', isDark ? 'sand' : 'dark');
-    el.themeToggleBtn.textContent = isDark ? 'Dark' : 'Light';
   });
 
   el.loadJsonBtn.addEventListener('click', () => el.jsonFileInput.click());

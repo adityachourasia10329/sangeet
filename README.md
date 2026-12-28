@@ -15,7 +15,7 @@ sangeet/
 │   ├── queue.c            # Core linked-list operations + --explain pointer summaries
 │   └── main.c             # Q11 demo/trace runner, JSON exporter, --self-test, --interactive, --batch
 ├── web/
-│   ├── index.html         # Single-screen SANGEET dashboard (Sand light + Dark toggle)
+│   ├── index.html         # Single-screen SANGEET dashboard (dark mode)
 │   ├── styles.css         # Minimal utilitarian styling
 │   └── app.js             # Trace playback, live search highlight, interactive queue controls
 ├── dist/

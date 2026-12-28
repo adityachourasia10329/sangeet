@@ -1,30 +1,5 @@
 :root {
-  /* Sand Editorial Light Theme (matches PulseLink aesthetic) */
-  --bg: #f4ece1;
-  --surface: #fdfbf7;
-  --well: #eadccf;
-  --well-strong: #e3d1c0;
-  --border: #dfcbb8;
-  --border-strong: #c49e80;
-  --text: #38180a;
-  --text-secondary: #5c2c16;
-  --text-muted: #854e33;
-  --text-faint: #a6755c;
-  --cobalt: #0c45b0;
-  --cobalt-hover: #083282;
-  --cobalt-soft: rgba(12, 69, 176, 0.1);
-  --terracotta: #7a3e20;
-  --terracotta-soft: rgba(122, 62, 32, 0.12);
-  --sage: #246b28;
-  --sage-soft: rgba(46, 125, 50, 0.13);
-  --danger: #b42318;
-  --danger-soft: rgba(180, 35, 24, 0.1);
-  --shadow: 0 1px 2px rgba(56, 24, 10, 0.05), 0 4px 12px rgba(56, 24, 10, 0.04);
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
-  /* Obsidian Editorial Dark Theme (matches VoiceWork / BPS spirit) */
+  /* Obsidian Editorial Dark Theme */
   --bg: #0e0d0c;
   --surface: #171513;
   --well: #110f0e;
@@ -48,11 +23,14 @@
   color-scheme: dark;
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   background-color: var(--bg);
@@ -541,7 +519,8 @@ html, body {
   align-items: stretch;
 }
 
-.ops-card, .log-card {
+.ops-card,
+.log-card {
   display: flex;
   flex-direction: column;
 }
@@ -901,6 +880,7 @@ input[type="number"]:focus {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .workspace-grid {
     grid-template-columns: 1fr;
   }
@@ -910,9 +890,11 @@ input[type="number"]:focus {
   .app-shell {
     padding: 12px;
   }
+
   .form-row-song {
     grid-template-columns: 60px 1fr;
   }
+
   .inline-action {
     margin-left: 0;
   }
