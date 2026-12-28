@@ -1,0 +1,13 @@
+# Compiled binaries and object files
+*.o
+*.obj
+*.exe
+dist/sangeet
+dist/sangeet_check*
+
+# Editor / OS junk
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
