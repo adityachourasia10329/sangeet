@@ -102,6 +102,16 @@ node server.mjs
 - **Why is `prev` needed in `deleteFromRear` and `deleteSong`?** In a singly linked list there is no `prev` field inside `SongNode`, so you cannot step backward to update the predecessor's `next` pointer.
 - **Why save `temp->next` before `free(temp)`?** Reading `temp->next` after freeing `temp` is use-after-free (undefined behavior).
 
+## Cloudflare Deployment
+
+Configured for **Cloudflare Workers Static Assets** via [wrangler.json](wrangler.json), [worker.js](worker.js), and [scripts/build-site.mjs](scripts/build-site.mjs):
+
+```bash
+npm run build            # Builds ./public from ./web and ./dist/trace.json
+npx wrangler login       # One-time auth
+npx wrangler deploy      # Deploys to https://sangeet.<subdomain>.workers.dev
+```
+
 ## Git Workflow ("push to git")
 
 This project is initialized as a git repo named `sangeet` on branch `main`.
