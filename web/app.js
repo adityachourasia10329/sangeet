@@ -363,7 +363,6 @@
 
   /* DOM Refs */
   const el = {
-    explainToggleBtn: document.getElementById('explainToggleBtn'),
     loadJsonBtn: document.getElementById('loadJsonBtn'),
     jsonFileInput: document.getElementById('jsonFileInput'),
     kpiNowTitle: document.getElementById('kpiNowTitle'),
@@ -700,14 +699,6 @@
       state.activeStep++;
       render();
     }, 1150);
-  });
-
-  el.explainToggleBtn.addEventListener('click', () => {
-    state.explain = !state.explain;
-    el.explainToggleBtn.textContent = `Explain: ${state.explain ? 'ON' : 'OFF'}`;
-    el.explainToggleBtn.classList.toggle('active', state.explain);
-    el.explainToggleBtn.setAttribute('aria-pressed', String(state.explain));
-    render();
   });
 
   el.loadJsonBtn.addEventListener('click', () => el.jsonFileInput.click());

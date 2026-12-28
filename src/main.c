@@ -760,11 +760,11 @@ static int runSelfTest(void) {
 }
 
 static void printUsage(const char* prog) {
-    printf("Usage: %s [--explain] [--json <path> | --no-json] [--self-test] [--interactive] [--batch]\n", prog);
+    printf("Usage: %s [--explain | --no-explain] [--json <path> | --no-json] [--self-test] [--interactive] [--batch]\n", prog);
 }
 
 int main(int argc, char** argv) {
-    int explainFlag = 0;
+    int explainFlag = 1;
     int selfTest = 0;
     int interactive = 0;
     int batch = 0;
@@ -774,6 +774,8 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--explain") == 0) {
             explainFlag = 1;
+        } else if (strcmp(argv[i], "--no-explain") == 0) {
+            explainFlag = 0;
         } else if (strcmp(argv[i], "--self-test") == 0) {
             selfTest = 1;
         } else if (strcmp(argv[i], "--interactive") == 0) {
