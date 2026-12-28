@@ -1,0 +1,12 @@
+{
+  "name": "sangeet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SANGEET — DSA Project Q11 Music Play Queue (Singly Linked List in C11 + Web Visualizer)",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "serve": "node server.mjs",
+    "deploy": "node scripts/build-site.mjs && wrangler deploy"
+  }
+}

@@ -1,6 +1,6 @@
-# SANGEET — Music Play Queue (DSA Project Q11, Pure C11)
+# SANGEET — Music Play Queue (DSA Project Q11)
 
-Clean, explainable **pure C11** implementation modeling a music play queue (inspired by JioSaavn/Spotify) as a **singly linked list** (`struct SongNode`).
+Clean, explainable C11 prototype and single-page web visualizer modeling a music play queue (inspired by JioSaavn/Spotify) as a **singly linked list** (`struct SongNode`).
 
 ```text
 HEAD -> [S2] -> [S1] -> [S4] -> [S3] -> NULL
@@ -15,11 +15,16 @@ sangeet/
 │   ├── queue.h            # SongNode struct, status enum, memory ledger, API declarations
 │   ├── queue.c            # Core linked-list operations + --explain pointer summaries
 │   └── main.c             # Q11 demo/trace runner, JSON exporter, --self-test, --interactive, --batch
+├── web/
+│   ├── index.html         # Single-screen SANGEET dashboard (dark mode)
+│   ├── styles.css         # Minimal utilitarian styling
+│   └── app.js             # Trace playback, live search highlight, interactive queue controls
 ├── dist/
-│   ├── trace.json         # Step-by-step Q11 trace snapshot
+│   ├── trace.json         # Exported step-by-step trace snapshots
 │   └── sangeet(.exe)      # Compiled C binary (gitignored)
 ├── scripts/
 │   └── push-to-git.ps1    # Helper for "push to git" workflow
+├── server.mjs             # Optional zero-dependency local server + C binary bridge
 └── Makefile               # Builds with gcc -Wall -Wextra -std=c11
 ```
 
@@ -66,26 +71,30 @@ typedef struct SongNode {
 Using Make (Linux / macOS / MSYS2 / MinGW):
 
 ```bash
-make              # Builds modular dist/sangeet with gcc -Wall -Wextra -std=c11 -O2
-make standalone   # Builds single-file sangeet.c -> dist/sangeet_standalone
+make              # Compiles dist/sangeet with gcc -Wall -Wextra -std=c11 -O2
 make run          # Runs Q11 demo and exports dist/trace.json
 make explain      # Same run with 1-line [EXPLAIN] pointer re-link summaries
 make test         # Runs exhaustive empty/single/duplicate/head-mid-tail/leak suite
-make interactive  # Launches menu-driven CLI with explain mode enabled
+make serve        # Builds + generates trace.json + serves SANGEET at http://127.0.0.1:4110
 ```
 
-Direct `gcc` (modular or standalone single-file):
+Direct `gcc` fallback (without Make):
 
 ```bash
-# Modular
-gcc -Wall -Wextra -std=c11 -O2 src/queue.c src/main.c -o dist/sangeet
-./dist/sangeet --self-test
-./dist/sangeet --explain --json dist/trace.json
-
-# Standalone (single file)
-gcc -Wall -Wextra -std=c11 -O2 sangeet.c -o sangeet
-./sangeet --explain
+gcc -Wall -Wextra -std=c11 -O2 src/queue.c src/main.c -o dist/sangeet.exe
+./dist/sangeet.exe --self-test
+./dist/sangeet.exe --explain --json dist/trace.json
+./dist/sangeet.exe --interactive --explain
 ```
+
+Run the web visualizer directly (zero npm dependencies):
+
+```bash
+node server.mjs
+# Open http://127.0.0.1:4110
+```
+
+> **Note:** On Windows PCs with Smart App Control / Application Control enabled, unsigned locally built executables (`dist/sangeet.exe`, `mingw32-make.exe`) may be blocked by the OS policy. The web visualizer automatically falls back to an exact pointer-rule interactive mirror and still loads any `dist/trace.json` produced elsewhere.
 
 ## Viva Quick Notes
 
@@ -94,8 +103,28 @@ gcc -Wall -Wextra -std=c11 -O2 sangeet.c -o sangeet
 - **Why is `prev` needed in `deleteFromRear` and `deleteSong`?** In a singly linked list there is no `prev` field inside `SongNode`, so you cannot step backward to update the predecessor's `next` pointer.
 - **Why save `temp->next` before `free(temp)`?** Reading `temp->next` after freeing `temp` is use-after-free (undefined behavior).
 
+## Cloudflare Deployment
+
+Configured for **Cloudflare Workers Static Assets** via [wrangler.json](wrangler.json), [worker.js](worker.js), and [scripts/build-site.mjs](scripts/build-site.mjs):
+
+```bash
+npm run build            # Builds ./public from ./web and ./dist/trace.json
+npx wrangler login       # One-time auth
+npx wrangler deploy      # Deploys to https://sangeet.<subdomain>.workers.dev
+```
+
 ## Git Workflow ("push to git")
+
+This project is initialized as a git repo named `sangeet` on branch `main`.
+When you ask **"push to git"**, run:
 
 ```powershell
 ./scripts/push-to-git.ps1 -Message "describe your change"
+```
+
+If `origin` is not attached yet, create a GitHub repo named `sangeet`, then link it once:
+
+```powershell
+git remote add origin https://github.com/adityachourasia10329/sangeet.git
+git push -u origin main
 ```
