@@ -103,10 +103,6 @@
       <section class="card ops-card" aria-labelledby="opsHeading">
         <div class="card-header">
           <h2 id="opsHeading">Operations Panel</h2>
-          <div class="preset-group">
-            <button id="resetDemoBtn" type="button" class="btn btn-ghost btn-xs">Q11 Demo</button>
-            <button id="emptyQueueBtn" type="button" class="btn btn-ghost btn-xs">Clear</button>
-          </div>
         </div>
 
         <div class="ops-body">
@@ -169,27 +165,21 @@
         </div>
       </section>
 
-      <!-- Step-by-Step Trace Log & Raw C Stdout -->
+      <!-- Step-by-Step Trace Log (Raw C stdout) -->
       <section class="card log-card" aria-labelledby="logHeading">
         <div class="card-header">
           <div class="header-left">
             <h2 id="logHeading">Step-by-Step Trace Log</h2>
-            <div class="segmented" role="tablist" aria-label="Log view">
-              <button id="tabTraceBtn" type="button" class="seg-btn active" role="tab"
-                aria-selected="true">Steps</button>
-              <button id="tabStdoutBtn" type="button" class="seg-btn" role="tab" aria-selected="false">Raw C
-                stdout</button>
-            </div>
+            <span class="chain-pill">Raw C stdout</span>
           </div>
-          <div id="stdoutControls" class="stdout-controls" hidden>
+          <div id="stdoutControls" class="stdout-controls">
             <button id="stdoutScopeBtn" type="button" class="btn btn-ghost btn-xs"
               title="Toggle between active step and full run stdout">Full Run</button>
             <button id="copyStdoutBtn" type="button" class="btn btn-ghost btn-xs">Copy</button>
           </div>
         </div>
 
-        <div id="traceListPanel" class="trace-list" role="log" aria-label="Queue operation trace"></div>
-        <pre id="stdoutPanel" class="stdout-well mono" hidden></pre>
+        <pre id="stdoutPanel" class="stdout-well mono"></pre>
       </section>
     </div>
   </div>

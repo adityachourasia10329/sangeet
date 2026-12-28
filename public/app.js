@@ -355,7 +355,6 @@
     commands: [...Q11_COMMANDS],
     activeStep: 0,
     explain: true,
-    logTab: 'trace', // 'trace' | 'stdout'
     stdoutScope: 'step', // 'step' | 'full'
     searchFilter: '',
     timer: null,
@@ -383,8 +382,6 @@
     stepScrubber: document.getElementById('stepScrubber'),
     explainBanner: document.getElementById('explainBanner'),
     explainText: document.getElementById('explainText'),
-    resetDemoBtn: document.getElementById('resetDemoBtn'),
-    emptyQueueBtn: document.getElementById('emptyQueueBtn'),
     inputId: document.getElementById('inputId'),
     inputTitle: document.getElementById('inputTitle'),
     inputArtist: document.getElementById('inputArtist'),
@@ -401,12 +398,9 @@
     searchBtn: document.getElementById('searchBtn'),
     clearSearchBtn: document.getElementById('clearSearchBtn'),
     opFeedback: document.getElementById('opFeedback'),
-    tabTraceBtn: document.getElementById('tabTraceBtn'),
-    tabStdoutBtn: document.getElementById('tabStdoutBtn'),
     stdoutControls: document.getElementById('stdoutControls'),
     stdoutScopeBtn: document.getElementById('stdoutScopeBtn'),
     copyStdoutBtn: document.getElementById('copyStdoutBtn'),
-    traceListPanel: document.getElementById('traceListPanel'),
     stdoutPanel: document.getElementById('stdoutPanel'),
   };
 
@@ -608,54 +602,7 @@
     el.explainBanner.hidden = !state.explain;
     el.explainText.textContent = step.explain || 'No pointer change recorded for this step.';
 
-    /* Trace list & Stdout */
-    el.traceListPanel.hidden = state.logTab !== 'trace';
-    el.stdoutPanel.hidden = state.logTab !== 'stdout';
-    el.stdoutControls.hidden = state.logTab !== 'stdout';
-    el.tabTraceBtn.classList.toggle('active', state.logTab === 'trace');
-    el.tabStdoutBtn.classList.toggle('active', state.logTab === 'stdout');
-
-    el.traceListPanel.replaceChildren();
-    trace.steps.forEach((s) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'trace-item' + (s.step === state.activeStep ? ' active' : '');
-      const top = document.createElement('div');
-      top.className = 'trace-item-top';
-      const left = document.createElement('div');
-      left.className = 'trace-item-left';
-      const badge = document.createElement('span');
-      badge.className = `op-badge ${s.kind}`;
-      badge.textContent = s.kind === 'error' ? s.status : s.kind;
-      const title = document.createElement('span');
-      title.className = 'trace-item-title';
-      title.textContent = `${s.step}. ${s.label}`;
-      left.append(badge, title);
-      const time = document.createElement('span');
-      time.className = 'trace-item-time';
-      time.textContent = s.totalFmt;
-      top.append(left, time);
-
-      const chain = document.createElement('div');
-      chain.className = 'trace-item-chain';
-      chain.textContent = s.chain;
-      btn.append(top, chain);
-
-      if (state.explain && s.explain) {
-        const exp = document.createElement('div');
-        exp.className = 'trace-item-explain';
-        exp.textContent = s.explain;
-        btn.appendChild(exp);
-      }
-
-      btn.addEventListener('click', () => {
-        stopPlayback();
-        state.activeStep = s.step;
-        render();
-      });
-      el.traceListPanel.appendChild(btn);
-    });
-
+    /* Raw C stdout */
     if (state.stdoutScope === 'full') {
       el.stdoutPanel.textContent = trace.fullStdout
         || trace.steps.map((s) => s.stdout || buildStdoutText(s, state.explain)).join('\n');
@@ -822,35 +769,6 @@
   el.clearSearchBtn.addEventListener('click', () => {
     state.searchFilter = '';
     el.searchInput.value = '';
-    render();
-  });
-
-  el.resetDemoBtn.addEventListener('click', async () => {
-    stopPlayback();
-    state.searchFilter = '';
-    el.searchInput.value = '';
-    await runCommands([...Q11_COMMANDS]);
-    state.activeStep = Math.min(4, state.trace.steps.length - 1);
-    showFeedback('Showing Q11 Step 4: [S2] -> [S1] -> [S4] -> [S3] -> NULL. Click Next or Play to continue.', 'ok');
-    render();
-  });
-
-  el.emptyQueueBtn.addEventListener('click', async () => {
-    stopPlayback();
-    state.searchFilter = '';
-    el.searchInput.value = '';
-    el.inputId.value = '1';
-    await runCommands([]);
-    showFeedback('Queue cleared (head = NULL).', 'ok');
-  });
-
-  el.tabTraceBtn.addEventListener('click', () => {
-    state.logTab = 'trace';
-    render();
-  });
-
-  el.tabStdoutBtn.addEventListener('click', () => {
-    state.logTab = 'stdout';
     render();
   });
 
