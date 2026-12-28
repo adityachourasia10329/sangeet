@@ -2,7 +2,9 @@
 *.o
 *.obj
 *.exe
+sangeet
 dist/sangeet
+dist/sangeet_standalone
 dist/sangeet_check*
 
 # Editor / OS junk

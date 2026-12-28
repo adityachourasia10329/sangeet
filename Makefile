@@ -5,26 +5,30 @@ HEADERS := src/queue.h
 DISTDIR := dist
 
 ifeq ($(OS),Windows_NT)
-  TARGET   := $(DISTDIR)/sangeet.exe
-  MKDIR_P  := if not exist "$(DISTDIR)" mkdir "$(DISTDIR)"
-  RM_BUILD := if exist "$(TARGET)" del /Q "$(TARGET)"
-  RM_TRACE := if exist "$(DISTDIR)\trace.json" del /Q "$(DISTDIR)\trace.json"
-  RUN_CMD  := $(subst /,\,$(TARGET))
+  TARGET            := $(DISTDIR)/sangeet.exe
+  STANDALONE_TARGET := $(DISTDIR)/sangeet_standalone.exe
+  MKDIR_P           := if not exist "$(DISTDIR)" mkdir "$(DISTDIR)"
+  RM_FILES          := if exist "$(TARGET)" del /Q "$(TARGET)" & if exist "$(STANDALONE_TARGET)" del /Q "$(STANDALONE_TARGET)" & if exist "$(DISTDIR)\trace.json" del /Q "$(DISTDIR)\trace.json"
+  RUN_CMD           := $(subst /,\,$(TARGET))
 else
-  TARGET   := $(DISTDIR)/sangeet
-  MKDIR_P  := mkdir -p $(DISTDIR)
-  RM_BUILD := rm -f $(TARGET)
-  RM_TRACE := rm -f $(DISTDIR)/trace.json
-  RUN_CMD  := ./$(TARGET)
+  TARGET            := $(DISTDIR)/sangeet
+  STANDALONE_TARGET := $(DISTDIR)/sangeet_standalone
+  MKDIR_P           := mkdir -p $(DISTDIR)
+  RM_FILES          := rm -f $(TARGET) $(STANDALONE_TARGET) $(DISTDIR)/trace.json
+  RUN_CMD           := ./$(TARGET)
 endif
 
-.PHONY: all run explain test serve clean
+.PHONY: all standalone run explain test interactive clean
 
 all: $(TARGET)
 
 $(TARGET): $(SRCS) $(HEADERS)
 	$(MKDIR_P)
 	$(CC) $(CFLAGS) $(SRCS) -o $(TARGET)
+
+standalone: sangeet.c
+	$(MKDIR_P)
+	$(CC) $(CFLAGS) sangeet.c -o $(STANDALONE_TARGET)
 
 run: $(TARGET)
 	$(RUN_CMD) --json $(DISTDIR)/trace.json
@@ -35,9 +39,8 @@ explain: $(TARGET)
 test: $(TARGET)
 	$(RUN_CMD) --self-test
 
-serve: explain
-	node server.mjs
+interactive: $(TARGET)
+	$(RUN_CMD) --interactive --explain
 
 clean:
-	$(RM_BUILD)
-	$(RM_TRACE)
+	$(RM_FILES)
