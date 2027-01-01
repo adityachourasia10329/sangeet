@@ -289,7 +289,7 @@ body {
 }
 
 .node-card {
-  width: 210px;
+  width: 224px;
   flex-shrink: 0;
   background: var(--bg);
   border: 1.5px solid var(--border-strong);
@@ -299,11 +299,28 @@ body {
   flex-direction: column;
   gap: 6px;
   position: relative;
+  cursor: pointer;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
-.node-card.is-head {
+.node-card:hover {
+  border-color: var(--text-muted);
+}
+
+.node-card.is-current {
   border-color: var(--cobalt);
+  box-shadow: 0 0 0 2px var(--cobalt-soft);
+}
+
+.playing-badge {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--cobalt);
+  color: #fdfbf7;
+  letter-spacing: 0.04em;
 }
 
 .node-card.is-inserted {

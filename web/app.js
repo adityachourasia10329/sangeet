@@ -20,8 +20,8 @@
   };
 
   const formatChain = (nodes) => {
-    if (!nodes.length) return 'HEAD -> NULL';
-    return `HEAD -> ${nodes.map((n) => `[S${n.songID}]`).join(' -> ')} -> NULL`;
+    if (!nodes.length) return 'NULL <- NULL';
+    return `NULL <- ${nodes.map((n) => `[S${n.songID}]`).join(' <-> ')} -> NULL`;
   };
 
   const padRight = (text, width) => {
@@ -73,6 +73,8 @@
         duration: n.duration,
         durationFmt: formatDuration(n.duration),
         addr: n.addr,
+        prevAddr: i > 0 ? nodes[i - 1].addr : 'NULL',
+        prevSongID: i > 0 ? nodes[i - 1].songID : -1,
         nextAddr: i + 1 < nodes.length ? nodes[i + 1].addr : 'NULL',
         nextSongID: i + 1 < nodes.length ? nodes[i + 1].songID : -1,
       }));
@@ -361,6 +363,7 @@
     trace: null,
     commands: [...Q11_COMMANDS],
     activeStep: 0,
+    currentSongID: null,
     explain: true,
     searchFilter: '',
     timer: null,
@@ -427,7 +430,7 @@
     el.playBtn.textContent = 'Play';
   }
 
-  function makeArrow(label = 'next') {
+  function makeArrow(label = 'prev / next', bidirectional = false) {
     const wrap = document.createElement('div');
     wrap.className = 'link-arrow';
     wrap.setAttribute('aria-hidden', 'true');
@@ -437,9 +440,33 @@
     svg.setAttribute('width', '28');
     svg.setAttribute('height', '14');
     svg.setAttribute('viewBox', '0 0 28 14');
-    svg.innerHTML = '<path d="M1 7h24m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+    svg.innerHTML = bidirectional
+      ? '<path d="M2 7h24M6 3 2 7l4 4M22 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+      : '<path d="M1 7h24m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
     wrap.append(lbl, svg);
     return wrap;
+  }
+
+  function getActiveNodes() {
+    const step = state.trace?.steps?.[state.activeStep];
+    return step?.nodes || [];
+  }
+
+  /* Identifies the currently playing node inside the active queue (falls back to HEAD). */
+  function resolveCurrentIndex(nodes) {
+    if (!nodes.length) {
+      state.currentSongID = null;
+      return -1;
+    }
+    const idx = nodes.findIndex((n) => n.songID === state.currentSongID);
+    if (idx >= 0) return idx;
+    state.currentSongID = nodes[0].songID;
+    return 0;
+  }
+
+  function shortAddr(addr) {
+    if (!addr || addr === 'NULL') return 'NULL';
+    return addr.length > 8 ? `0x…${addr.slice(-4)}` : addr;
   }
 
   function render() {
@@ -449,33 +476,37 @@
     state.activeStep = Math.max(0, Math.min(state.activeStep, trace.steps.length - 1));
     const step = trace.steps[state.activeStep];
     const nodes = step.nodes || [];
+    const currentIdx = resolveCurrentIndex(nodes);
+    const currentNode = currentIdx >= 0 ? nodes[currentIdx] : null;
+    const prevNode = currentIdx > 0 ? nodes[currentIdx - 1] : null;
+    const nextNode = currentIdx >= 0 && currentIdx + 1 < nodes.length ? nodes[currentIdx + 1] : null;
 
-    /* Header & KPIs */
-    if (nodes[0]) {
-      el.kpiNowTitle.textContent = `[S${nodes[0].songID}] ${nodes[0].title}`;
-      el.kpiNowMeta.textContent = `${nodes[0].artist} · ${nodes[0].durationFmt}`;
+    /* Header & KPIs (driven by currently playing song node) */
+    if (currentNode) {
+      el.kpiNowTitle.textContent = `[S${currentNode.songID}] ${currentNode.title}`;
+      el.kpiNowMeta.textContent = `${currentNode.artist} · ${currentNode.durationFmt} (${currentIdx + 1}/${nodes.length})`;
     } else {
       el.kpiNowTitle.textContent = 'Empty (NULL)';
       el.kpiNowMeta.textContent = 'No song queued';
     }
 
-    if (nodes[1]) {
-      el.kpiNextTitle.textContent = `[S${nodes[1].songID}] ${nodes[1].title}`;
-      el.kpiNextMeta.textContent = `${nodes[1].artist} · ${nodes[1].durationFmt}`;
+    if (nextNode) {
+      el.kpiNextTitle.textContent = `[S${nextNode.songID}] ${nextNode.title}`;
+      el.kpiNextMeta.textContent = `${nextNode.artist} · ${nextNode.durationFmt}`;
     } else {
       el.kpiNextTitle.textContent = 'NULL';
-      el.kpiNextMeta.textContent = nodes.length === 1 ? 'Single-node queue' : '—';
+      el.kpiNextMeta.textContent = currentNode ? 'End of queue (next == NULL)' : '—';
     }
 
     el.kpiDuration.textContent = step.totalFmt;
     el.kpiDurationSec.textContent = `${step.totalSeconds} second${step.totalSeconds === 1 ? '' : 's'}`;
     el.kpiCount.textContent = `${step.count} song${step.count === 1 ? '' : 's'}`;
 
-    /* Queue View */
-    el.chainSummary.textContent = step.chain;
-    el.stepCounter.textContent = `Step ${step.step} / ${trace.steps.length - 1}`;
-    el.prevStepBtn.disabled = state.activeStep === 0;
-    el.nextStepBtn.disabled = state.activeStep >= trace.steps.length - 1;
+    /* Queue View (Doubly Linked List: NULL <- [A] <-> [B] -> NULL) */
+    el.chainSummary.textContent = formatChain(nodes);
+    el.stepCounter.textContent = currentNode ? `Playing ${currentIdx + 1} / ${nodes.length}` : 'Empty';
+    el.prevStepBtn.disabled = !prevNode;
+    el.nextStepBtn.disabled = !nextNode;
 
     el.queueViewport.replaceChildren();
     const headAnchor = document.createElement('div');
@@ -488,7 +519,7 @@
     headSub.textContent = nodes[0] ? nodes[0].addr.slice(-6) : 'NULL';
     headAnchor.append(headBadge, headSub);
     el.queueViewport.appendChild(headAnchor);
-    el.queueViewport.appendChild(makeArrow('ptr'));
+    el.queueViewport.appendChild(makeArrow('ptr', false));
 
     const q = state.searchFilter.trim().toLowerCase();
     if (!nodes.length) {
@@ -497,13 +528,24 @@
       nullEl.textContent = 'NULL';
       const hint = document.createElement('span');
       hint.className = 'empty-hint';
-      hint.textContent = 'Queue is empty — insert a song or step forward.';
+      hint.textContent = 'Queue is empty — insert a song to begin.';
       el.queueViewport.append(nullEl, hint);
     } else {
+      const leftNull = document.createElement('div');
+      leftNull.className = 'null-node';
+      leftNull.textContent = 'NULL';
+      el.queueViewport.appendChild(leftNull);
+      el.queueViewport.appendChild(makeArrow('prev', true));
+
       nodes.forEach((n, idx) => {
+        const isCurrent = idx === currentIdx;
+        const prevAddr = n.prevAddr ?? (idx > 0 ? nodes[idx - 1].addr : 'NULL');
+        const nextAddr = n.nextAddr ?? (idx + 1 < nodes.length ? nodes[idx + 1].addr : 'NULL');
+
         const card = document.createElement('article');
         card.className = 'node-card';
-        if (idx === 0) card.classList.add('is-head');
+        card.title = `Click to play [S${n.songID}] ${n.title}`;
+        if (isCurrent) card.classList.add('is-current');
         if (step.kind === 'insert' && step.highlightSongID === n.songID) card.classList.add('is-inserted');
         if (step.kind === 'insert' && step.targetSongID === n.songID) card.classList.add('is-target');
 
@@ -514,6 +556,13 @@
         } else if (q.length > 0) {
           card.classList.add('is-search-dim');
         }
+
+        card.addEventListener('click', () => {
+          stopPlayback();
+          state.currentSongID = n.songID;
+          showFeedback(`Now Playing: [S${n.songID}] ${n.title} (prev=${prevAddr === 'NULL' ? 'NULL' : `S${nodes[idx - 1].songID}`}, next=${nextAddr === 'NULL' ? 'NULL' : `S${nodes[idx + 1].songID}`}).`, 'ok');
+          render();
+        });
 
         const top = document.createElement('div');
         top.className = 'node-top';
@@ -526,13 +575,25 @@
         pos.className = 'node-pos';
         pos.textContent = `#${idx + 1}${idx === 0 ? ' HEAD' : idx === nodes.length - 1 ? ' TAIL' : ''}`;
         badges.append(idPill, pos);
+        if (isCurrent) {
+          const playing = document.createElement('span');
+          playing.className = 'playing-badge';
+          playing.textContent = 'PLAYING';
+          badges.appendChild(playing);
+        }
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'node-del-btn';
         delBtn.title = `deleteSong(${n.songID})`;
         delBtn.textContent = '×';
-        delBtn.addEventListener('click', () => executeCommand({ op: 'DEL_ID', songID: n.songID }));
+        delBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          if (n.songID === state.currentSongID) {
+            state.currentSongID = nodes[idx + 1]?.songID ?? nodes[idx - 1]?.songID ?? null;
+          }
+          executeCommand({ op: 'DEL_ID', songID: n.songID });
+        });
         top.append(badges, delBtn);
 
         const title = document.createElement('div');
@@ -551,15 +612,15 @@
 
         const ptrs = document.createElement('div');
         ptrs.className = 'node-ptrs';
-        const addrSpan = document.createElement('span');
-        addrSpan.textContent = n.addr.length > 8 ? `0x…${n.addr.slice(-4)}` : n.addr;
+        const prevSpan = document.createElement('span');
+        prevSpan.textContent = `←${shortAddr(prevAddr)}`;
         const nextSpan = document.createElement('span');
-        nextSpan.textContent = n.nextAddr === 'NULL' ? 'next:NULL' : `→${n.nextAddr.length > 8 ? `0x…${n.nextAddr.slice(-4)}` : n.nextAddr}`;
-        ptrs.append(addrSpan, nextSpan);
+        nextSpan.textContent = `${shortAddr(nextAddr)}→`;
+        ptrs.append(prevSpan, nextSpan);
 
         card.append(top, title, artistRow, ptrs);
         el.queueViewport.appendChild(card);
-        el.queueViewport.appendChild(makeArrow(idx === nodes.length - 1 ? 'next' : 'next'));
+        el.queueViewport.appendChild(makeArrow(idx === nodes.length - 1 ? 'next' : '⇄', true));
       });
 
       const nullEl = document.createElement('div');
@@ -627,9 +688,10 @@
 
   function snapshotForSave() {
     return JSON.parse(JSON.stringify({
-      version: 1,
+      version: 2,
       commands: state.commands,
       activeStep: state.activeStep,
+      currentSongID: state.currentSongID,
       trace: state.trace,
     }));
   }
@@ -643,9 +705,10 @@
         return null;
       }
       return {
-        version: 1,
+        version: parsed.version || 1,
         commands: Array.isArray(parsed.commands) ? parsed.commands : [],
         activeStep: Number.isInteger(parsed.activeStep) ? parsed.activeStep : parsed.trace.steps.length - 1,
+        currentSongID: Number.isInteger(parsed.currentSongID) ? parsed.currentSongID : null,
         trace: parsed.trace,
       };
     } catch {
@@ -731,16 +794,38 @@
     }
   }
 
-  /* Bindings */
+  /* Bindings: Prev / Next inspect the currently playing song node's prev / next links. */
   el.prevStepBtn.addEventListener('click', () => {
     stopPlayback();
-    state.activeStep = Math.max(0, state.activeStep - 1);
+    const nodes = getActiveNodes();
+    const idx = resolveCurrentIndex(nodes);
+    if (idx <= 0) {
+      if (nodes[0]) {
+        showFeedback(`Already at first song [S${nodes[0].songID}] ${nodes[0].title} (prev == NULL).`, '');
+      }
+      return;
+    }
+    const fromNode = nodes[idx];
+    const targetNode = nodes[idx - 1];
+    state.currentSongID = targetNode.songID;
+    showFeedback(`Prev: [S${fromNode.songID}] -> [S${targetNode.songID}] ${targetNode.title} (${targetNode.artist}).`, 'ok');
     render();
   });
 
   el.nextStepBtn.addEventListener('click', () => {
     stopPlayback();
-    state.activeStep = Math.min((state.trace?.steps?.length || 1) - 1, state.activeStep + 1);
+    const nodes = getActiveNodes();
+    const idx = resolveCurrentIndex(nodes);
+    if (idx < 0 || idx + 1 >= nodes.length) {
+      if (idx >= 0) {
+        showFeedback(`Already at last song [S${nodes[idx].songID}] ${nodes[idx].title} (next == NULL).`, '');
+      }
+      return;
+    }
+    const fromNode = nodes[idx];
+    const targetNode = nodes[idx + 1];
+    state.currentSongID = targetNode.songID;
+    showFeedback(`Next: [S${fromNode.songID}] -> [S${targetNode.songID}] ${targetNode.title} (${targetNode.artist}).`, 'ok');
     render();
   });
 
@@ -749,17 +834,25 @@
       stopPlayback();
       return;
     }
-    if (state.activeStep >= (state.trace?.steps?.length || 1) - 1) {
-      state.activeStep = 0;
+    const startNodes = getActiveNodes();
+    if (!startNodes.length) {
+      showFeedback('Queue is empty — nothing to play.', 'error');
+      return;
+    }
+    const startIdx = resolveCurrentIndex(startNodes);
+    if (startIdx >= startNodes.length - 1) {
+      state.currentSongID = startNodes[0].songID;
     }
     el.playBtn.textContent = 'Pause';
     render();
     state.timer = setInterval(() => {
-      if (state.activeStep >= state.trace.steps.length - 1) {
+      const nodes = getActiveNodes();
+      const idx = resolveCurrentIndex(nodes);
+      if (idx < 0 || idx + 1 >= nodes.length) {
         stopPlayback();
         return;
       }
-      state.activeStep++;
+      state.currentSongID = nodes[idx + 1].songID;
       render();
     }, 1150);
   });
@@ -775,6 +868,7 @@
       state.commands = restored.commands;
       state.trace = restored.trace;
       state.activeStep = restored.activeStep;
+      state.currentSongID = restored.currentSongID ?? null;
       state.isDirty = false;
       showFeedback('Discarded unsaved changes.', 'ok');
     } else {
@@ -832,9 +926,29 @@
     bumpSuggestedId();
   });
 
-  el.deleteFrontBtn.addEventListener('click', () => executeCommand({ op: 'DEL_FRONT' }));
-  el.deleteRearBtn.addEventListener('click', () => executeCommand({ op: 'DEL_REAR' }));
-  el.deleteIdBtn.addEventListener('click', () => executeCommand({ op: 'DEL_ID', songID: Number(el.inputDeleteId.value) }));
+  el.deleteFrontBtn.addEventListener('click', () => {
+    const nodes = getActiveNodes();
+    if (nodes[0]?.songID === state.currentSongID) {
+      state.currentSongID = nodes[1]?.songID ?? null;
+    }
+    executeCommand({ op: 'DEL_FRONT' });
+  });
+  el.deleteRearBtn.addEventListener('click', () => {
+    const nodes = getActiveNodes();
+    if (nodes.length && nodes[nodes.length - 1].songID === state.currentSongID) {
+      state.currentSongID = nodes[nodes.length - 2]?.songID ?? null;
+    }
+    executeCommand({ op: 'DEL_REAR' });
+  });
+  el.deleteIdBtn.addEventListener('click', () => {
+    const targetId = Number(el.inputDeleteId.value);
+    const nodes = getActiveNodes();
+    const idx = nodes.findIndex((n) => n.songID === targetId);
+    if (idx >= 0 && nodes[idx].songID === state.currentSongID) {
+      state.currentSongID = nodes[idx + 1]?.songID ?? nodes[idx - 1]?.songID ?? null;
+    }
+    executeCommand({ op: 'DEL_ID', songID: targetId });
+  });
 
   el.searchInput.addEventListener('input', () => {
     state.searchFilter = el.searchInput.value;
@@ -874,6 +988,7 @@
       state.commands = saved.commands;
       state.trace = saved.trace;
       state.activeStep = saved.activeStep;
+      state.currentSongID = saved.currentSongID;
       state.lastSaved = snapshotForSave();
       state.isDirty = false;
       render();
