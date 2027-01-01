@@ -486,11 +486,10 @@ body {
 /* Save Changes Banner */
 .save-banner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 9px 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 16px 12px;
   border-top: 1px solid var(--border);
   background: var(--well);
   border-radius: 0 0 11px 11px;
