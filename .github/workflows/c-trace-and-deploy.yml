@@ -1,0 +1,79 @@
+name: Build C, Update trace.json & Deploy
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "sangeet.c"
+      - "q11_/**"
+      - "web/**"
+      - "scripts/build-site.mjs"
+      - "Makefile"
+      - "wrangler.json"
+      - "worker.js"
+      - ".github/workflows/c-trace-and-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-trace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compile and verify all C targets
+        run: |
+          mkdir -p dist
+          gcc -Wall -Wextra -Wpedantic -Wshadow -std=c11 -O2 src/queue.c src/main.c -o dist/sangeet
+          gcc -Wall -Wextra -Wpedantic -Wshadow -std=c11 -O2 sangeet.c -o dist/sangeet_standalone
+          if [ -f q11_/q11_music_queue.c ]; then
+            gcc -Wall -Wextra -Wpedantic -Wshadow -std=c11 -O2 q11_/q11_music_queue.c -o dist/q11_viva
+          fi
+
+      - name: Run C self-tests (zero leaks / empty & single-node safety)
+        run: |
+          ./dist/sangeet --self-test
+          ./dist/sangeet_standalone --self-test
+          if [ -x dist/q11_viva ]; then
+            ./dist/q11_viva
+          fi
+
+      - name: Regenerate dist/trace.json from real C binary
+        run: |
+          ./dist/sangeet --explain --json dist/trace.json
+          node scripts/build-site.mjs
+
+      - name: Commit updated trace.json and public bundle if changed
+        run: |
+          if git diff --quiet dist/trace.json public/; then
+            echo "No changes in dist/trace.json or public/."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dist/trace.json public/
+            git commit -m "chore: regenerate dist/trace.json and public bundle from C [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Deploy to Cloudflare Workers (when secrets are configured)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx --yes wrangler deploy
+          else
+            echo "Skipping direct Wrangler deploy: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to auto-deploy from GitHub Actions."
+          fi
