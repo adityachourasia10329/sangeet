@@ -390,6 +390,7 @@
     savePromptBanner: document.getElementById('savePromptBanner'),
     saveQueueBtn: document.getElementById('saveQueueBtn'),
     discardQueueBtn: document.getElementById('discardQueueBtn'),
+    saveStatusText: document.getElementById('saveStatusText'),
     inputId: document.getElementById('inputId'),
     inputTitle: document.getElementById('inputTitle'),
     inputArtist: document.getElementById('inputArtist'),
@@ -605,8 +606,23 @@
       el.stepScrubber.appendChild(chip);
     });
 
-    /* Save changes prompt */
-    el.savePromptBanner.hidden = !state.isDirty;
+    /* Save changes prompt (always visible at bottom-left of Queue View) */
+    let hasSavedCopy = false;
+    try {
+      hasSavedCopy = Boolean(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      hasSavedCopy = false;
+    }
+    if (state.isDirty) {
+      el.saveStatusText.textContent = 'Unsaved changes';
+      el.saveStatusText.className = 'save-status mono is-dirty';
+    } else if (hasSavedCopy) {
+      el.saveStatusText.textContent = 'Saved in browser';
+      el.saveStatusText.className = 'save-status mono is-saved';
+    } else {
+      el.saveStatusText.textContent = '';
+      el.saveStatusText.className = 'save-status mono';
+    }
   }
 
   function snapshotForSave() {
@@ -753,14 +769,23 @@
   });
 
   el.discardQueueBtn.addEventListener('click', () => {
-    if (!state.lastSaved) return;
     stopPlayback();
-    const restored = JSON.parse(JSON.stringify(state.lastSaved));
-    state.commands = restored.commands;
-    state.trace = restored.trace;
-    state.activeStep = restored.activeStep;
-    state.isDirty = false;
-    showFeedback('Discarded unsaved changes.', 'ok');
+    if (state.isDirty && state.lastSaved) {
+      const restored = JSON.parse(JSON.stringify(state.lastSaved));
+      state.commands = restored.commands;
+      state.trace = restored.trace;
+      state.activeStep = restored.activeStep;
+      state.isDirty = false;
+      showFeedback('Discarded unsaved changes.', 'ok');
+    } else {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        /* ignore */
+      }
+      state.isDirty = false;
+      showFeedback('Saved queue cleared — refresh will load the default Q11 queue.', 'ok');
+    }
     render();
   });
 

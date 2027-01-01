@@ -508,7 +508,20 @@ body {
 .save-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+}
+
+.save-status {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+
+.save-status.is-saved {
+  color: var(--sage);
+}
+
+.save-status.is-dirty {
+  color: var(--terracotta);
 }
 
 /* Operations Section */
