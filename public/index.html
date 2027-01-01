@@ -97,6 +97,19 @@
       </div>
     </section>
 
+    <!-- Your Favourite Playlist (between Queue View and Operations Panel) -->
+    <section class="card fav-card" aria-labelledby="favHeading">
+      <div class="card-header">
+        <div class="header-left">
+          <h2 id="favHeading">Your Favourite Playlist</h2>
+          <span id="favCountPill" class="chain-pill">0 songs</span>
+        </div>
+      </div>
+      <div id="favList" class="fav-viewport" aria-live="polite">
+        <span class="empty-hint">No favourite songs yet — click FAV on any song card above.</span>
+      </div>
+    </section>
+
     <!-- Operations Panel -->
     <div class="workspace-grid">
       <section class="card ops-card" aria-labelledby="opsHeading">

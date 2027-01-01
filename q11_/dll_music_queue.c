@@ -24,6 +24,7 @@ typedef struct SongNode {
     char title[100];
     char artist[100];
     int duration;            /* playing time in seconds */
+    int isFavorite;          /* 1 if marked FAV, 0 otherwise */
     struct SongNode* prev;   /* pointer to the previous song, or NULL at head */
     struct SongNode* next;   /* pointer to the next song, or NULL at tail */
 } SongNode;
@@ -48,6 +49,7 @@ static SongNode* createNode(int songID, const char* title,
     snprintf(newNode->title, sizeof(newNode->title), "%s", title);
     snprintf(newNode->artist, sizeof(newNode->artist), "%s", artist);
     newNode->duration = duration;
+    newNode->isFavorite = 0;
     newNode->prev = NULL;
     newNode->next = NULL;
     return newNode;
@@ -376,9 +378,10 @@ void displayQueue(const PlayQueue* q) {
         int pos = 1;
         temp = q->head;
         while (temp != NULL) {
-            printf("  %d. [S%d] %-16s | %-16s | %02d:%02d (%ds)%s\n",
+            printf("  %d. [S%d] %-16s | %-16s | %02d:%02d (%ds)%s%s\n",
                    pos, temp->songID, temp->title, temp->artist,
                    temp->duration / 60, temp->duration % 60, temp->duration,
+                   temp->isFavorite ? "  [FAV]" : "",
                    temp == q->current ? "  <-- PLAYING" : "");
             temp = temp->next;
             pos++;
@@ -386,6 +389,51 @@ void displayQueue(const PlayQueue* q) {
     }
     displayTotalDuration(q->head);
     showCurrentSong(q);
+    printf("\n");
+}
+
+/* Toggles favourite flag on the song matching songID. */
+int toggleFavorite(PlayQueue* q, int songID) {
+    SongNode* temp = q->head;
+    while (temp != NULL) {
+        if (temp->songID == songID) {
+            temp->isFavorite = !temp->isFavorite;
+            printf("Favorite %s: [S%d] %s - %s\n",
+                   temp->isFavorite ? "ON " : "OFF",
+                   temp->songID, temp->title, temp->artist);
+            return temp->isFavorite;
+        }
+        temp = temp->next;
+    }
+    printf("Cannot toggle favorite: song S%d not found.\n", songID);
+    return -1;
+}
+
+/* Displays ONLY songs marked as favourite (Your Favourite Playlist). */
+void displayFavorites(const PlayQueue* q) {
+    const SongNode* temp = q->head;
+    int count = 0;
+    int totalSeconds = 0;
+
+    printf("=== Your Favourite Playlist ===\n");
+    while (temp != NULL) {
+        if (temp->isFavorite) {
+            count++;
+            totalSeconds += temp->duration;
+            printf("  %d. [S%d] %-16s | %-16s | %02d:%02d (%ds) [FAV]\n",
+                   count, temp->songID, temp->title, temp->artist,
+                   temp->duration / 60, temp->duration % 60, temp->duration);
+        }
+        temp = temp->next;
+    }
+
+    if (count == 0) {
+        printf("  (no favourite songs yet)\n");
+    } else {
+        printf("  Favourites: %d song%s | Total: %02d:%02d (%ds)\n",
+               count, count == 1 ? "" : "s",
+               totalSeconds / 60, totalSeconds % 60, totalSeconds);
+    }
     printf("\n");
 }
 
@@ -435,6 +483,13 @@ int main(void) {
     printf("Step 4: Insert S4 (Apna Bana Le) after S1\n");
     insertAfter(&q, 1, 4, "Apna Bana Le", "Arijit Singh", 261);
     displayQueue(&q);
+
+    printf("Favourite playlist demo:\n");
+    toggleFavorite(&q, 1);     /* mark S1 as FAV */
+    toggleFavorite(&q, 4);     /* mark S4 as FAV */
+    displayFavorites(&q);      /* shows ONLY S1 and S4 */
+    toggleFavorite(&q, 4);     /* remove S4 from FAV */
+    displayFavorites(&q);      /* shows ONLY S1 */
 
     printf("Reverse link check (tail -> prev -> NULL):\n");
     displayQueueReverse(&q);
