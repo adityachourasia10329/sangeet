@@ -368,7 +368,6 @@
     commands: [...Q11_COMMANDS],
     activeStep: 0,
     currentSongID: null,
-    favouriteIDs: [],
     explain: true,
     searchFilter: '',
     timer: null,
@@ -413,8 +412,6 @@
     saveQueueBtn: document.getElementById('saveQueueBtn'),
     discardQueueBtn: document.getElementById('discardQueueBtn'),
     saveStatusText: document.getElementById('saveStatusText'),
-    favCountPill: document.getElementById('favCountPill'),
-    favList: document.getElementById('favList'),
     inputId: document.getElementById('inputId'),
     inputTitle: document.getElementById('inputTitle'),
     inputArtist: document.getElementById('inputArtist'),
@@ -509,7 +506,6 @@
     active.trace = deepClone(state.trace);
     active.activeStep = state.activeStep;
     active.currentSongID = state.currentSongID;
-    active.favouriteIDs = [...state.favouriteIDs];
   }
 
   function loadPlaylistIntoState(pl) {
@@ -518,7 +514,6 @@
     state.trace = deepClone(pl.trace || runMirrorTrace(state.commands, state.explain));
     state.activeStep = Math.max(0, Math.min(pl.activeStep ?? (state.trace.steps.length - 1), state.trace.steps.length - 1));
     state.currentSongID = pl.currentSongID ?? null;
-    state.favouriteIDs = Array.isArray(pl.favouriteIDs) ? [...pl.favouriteIDs] : [];
     state.searchFilter = '';
     el.searchInput.value = '';
     const nodes = state.trace.steps?.[state.activeStep]?.nodes || [];
@@ -685,21 +680,6 @@
           badges.appendChild(playing);
         }
 
-        const actions = document.createElement('div');
-        actions.className = 'node-actions';
-
-        const isFav = state.favouriteIDs.includes(n.songID);
-        const favBtn = document.createElement('button');
-        favBtn.type = 'button';
-        favBtn.className = 'node-fav-btn' + (isFav ? ' is-fav' : '');
-        favBtn.textContent = 'FAV';
-        favBtn.setAttribute('aria-pressed', String(isFav));
-        favBtn.title = isFav ? `Remove [S${n.songID}] from favourites` : `Add [S${n.songID}] to favourites`;
-        favBtn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          toggleFavourite(n);
-        });
-
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'node-del-btn';
@@ -712,8 +692,7 @@
           }
           executeCommand({ op: 'DEL_ID', songID: n.songID });
         });
-        actions.append(favBtn, delBtn);
-        top.append(badges, actions);
+        top.append(badges, delBtn);
 
         const title = document.createElement('div');
         title.className = 'node-title';
@@ -786,68 +765,6 @@
       el.stepScrubber.appendChild(chip);
     });
 
-    /* Your Favourite Playlist panel (shows ONLY favourited songs currently in queue) */
-    const favNodes = nodes.filter((n) => state.favouriteIDs.includes(n.songID));
-    el.favCountPill.textContent = `${favNodes.length} song${favNodes.length === 1 ? '' : 's'}`;
-    el.favList.replaceChildren();
-    if (!favNodes.length) {
-      const hint = document.createElement('span');
-      hint.className = 'empty-hint';
-      hint.textContent = 'No favourite songs yet — click FAV on any song card above.';
-      el.favList.appendChild(hint);
-    } else {
-      favNodes.forEach((n) => {
-        const card = document.createElement('article');
-        card.className = 'fav-song-card' + (n.songID === state.currentSongID ? ' is-current' : '');
-        card.title = `Click to play [S${n.songID}] ${n.title}`;
-        card.addEventListener('click', () => startPlaybackFrom(n.songID, false));
-
-        const top = document.createElement('div');
-        top.className = 'node-top';
-        const badges = document.createElement('div');
-        badges.className = 'node-badges';
-        const idPill = document.createElement('span');
-        idPill.className = 'node-id';
-        idPill.textContent = `S${n.songID}`;
-        badges.appendChild(idPill);
-        if (n.songID === state.currentSongID) {
-          const playing = document.createElement('span');
-          playing.className = 'playing-badge';
-          playing.textContent = 'PLAYING';
-          badges.appendChild(playing);
-        }
-
-        const favBtn = document.createElement('button');
-        favBtn.type = 'button';
-        favBtn.className = 'node-fav-btn is-fav';
-        favBtn.textContent = 'FAV';
-        favBtn.setAttribute('aria-pressed', 'true');
-        favBtn.title = `Remove [S${n.songID}] from favourites`;
-        favBtn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          toggleFavourite(n);
-        });
-        top.append(badges, favBtn);
-
-        const title = document.createElement('div');
-        title.className = 'node-title';
-        title.textContent = n.title;
-
-        const artistRow = document.createElement('div');
-        artistRow.className = 'node-artist-row';
-        const artist = document.createElement('span');
-        artist.className = 'node-artist';
-        artist.textContent = n.artist;
-        const dur = document.createElement('span');
-        dur.className = 'node-dur';
-        dur.textContent = `${n.durationFmt} (${n.duration}s)`;
-        artistRow.append(artist, dur);
-
-        card.append(top, title, artistRow);
-        el.favList.appendChild(card);
-      });
-    }
-
     /* Save changes prompt (always visible at bottom-left of Queue View) */
     let hasSavedCopy = false;
     try {
@@ -865,19 +782,6 @@
       el.saveStatusText.textContent = '';
       el.saveStatusText.className = 'save-status mono';
     }
-  }
-
-  function toggleFavourite(node) {
-    const idx = state.favouriteIDs.indexOf(node.songID);
-    if (idx >= 0) {
-      state.favouriteIDs.splice(idx, 1);
-      showFeedback(`Removed [S${node.songID}] ${node.title} from Your Favourite Playlist.`, 'ok');
-    } else {
-      state.favouriteIDs.push(node.songID);
-      showFeedback(`Added [S${node.songID}] ${node.title} to Your Favourite Playlist.`, 'ok');
-    }
-    state.isDirty = true;
-    render();
   }
 
   function snapshotForSave() {
@@ -910,7 +814,6 @@
             commands: Array.isArray(p.commands) ? p.commands : [],
             activeStep: Number.isInteger(p.activeStep) ? p.activeStep : p.trace.steps.length - 1,
             currentSongID: Number.isInteger(p.currentSongID) ? p.currentSongID : null,
-            favouriteIDs: Array.isArray(p.favouriteIDs) ? p.favouriteIDs.filter((id) => Number.isInteger(id)) : [],
             trace: p.trace,
           })),
         };
@@ -929,7 +832,6 @@
             commands: Array.isArray(parsed.commands) ? parsed.commands : [],
             activeStep: Number.isInteger(parsed.activeStep) ? parsed.activeStep : parsed.trace.steps.length - 1,
             currentSongID: Number.isInteger(parsed.currentSongID) ? parsed.currentSongID : null,
-            favouriteIDs: Array.isArray(parsed.favouriteIDs) ? parsed.favouriteIDs.filter((x) => Number.isInteger(x)) : [],
             trace: parsed.trace,
           }],
         };
@@ -1123,7 +1025,6 @@
       commands: [],
       activeStep: 0,
       currentSongID: null,
-      favouriteIDs: [],
       trace: emptyTrace,
     };
     state.playlists.push(pl);
@@ -1377,7 +1278,6 @@
             commands: [...Q11_COMMANDS],
             activeStep: Math.min(4, json.steps.length - 1),
             currentSongID: null,
-            favouriteIDs: [],
             trace: json,
           }];
           state.activePlaylistId = initialId;
@@ -1401,7 +1301,6 @@
       commands: [...Q11_COMMANDS],
       activeStep: Math.min(4, fallbackTrace.steps.length - 1),
       currentSongID: null,
-      favouriteIDs: [],
       trace: fallbackTrace,
     }];
     state.activePlaylistId = fallbackId;

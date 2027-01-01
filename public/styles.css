@@ -414,7 +414,7 @@ body {
 }
 
 .node-card {
-  width: 256px;
+  width: 228px;
   flex-shrink: 0;
   background: var(--bg);
   border: 1.5px solid var(--border-strong);
@@ -501,45 +501,6 @@ body {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.68rem;
   color: var(--text-muted);
-}
-
-.node-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.node-fav-btn {
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text-muted);
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  padding: 4px 6px;
-  border-radius: 5px;
-  cursor: pointer;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.node-fav-btn:hover {
-  border-color: #16a34a;
-  color: var(--text);
-}
-
-.node-fav-btn.is-fav {
-  background: #16a34a;
-  border-color: #16a34a;
-  color: #ffffff;
-}
-
-.node-fav-btn.is-fav:hover {
-  background: #15803d;
-  border-color: #15803d;
-  color: #ffffff;
 }
 
 .node-del-btn {
@@ -703,43 +664,6 @@ body {
 
 .save-status.is-dirty {
   color: var(--terracotta);
-}
-
-/* Your Favourite Playlist Panel */
-.fav-viewport {
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-height: 62px;
-}
-
-.fav-viewport .empty-hint {
-  margin-left: 0;
-  align-self: flex-start;
-}
-
-.fav-song-card {
-  width: 100%;
-  background: var(--bg);
-  border: 1.5px solid #16a34a;
-  border-radius: 10px;
-  padding: 9px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.fav-song-card.is-current {
-  border-color: var(--cobalt);
-  box-shadow: 0 0 0 2px var(--cobalt-soft);
-}
-
-.fav-song-card:hover {
-  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
 }
 
 /* Operations Section */

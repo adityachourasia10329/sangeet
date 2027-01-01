@@ -11,7 +11,6 @@ typedef struct SongNode {
     char title[100];
     char artist[100];
     int duration;            /* playing time in seconds */
-    int isFavorite;          /* 1 if marked FAV, 0 otherwise */
     struct SongNode* prev;   /* pointer to the previous song, or NULL at head */
     struct SongNode* next;   /* pointer to the next song, or NULL at tail */
 } SongNode;
@@ -36,7 +35,6 @@ static SongNode* createNode(int songID, const char* title,
     snprintf(newNode->title, sizeof(newNode->title), "%s", title);
     snprintf(newNode->artist, sizeof(newNode->artist), "%s", artist);
     newNode->duration = duration;
-    newNode->isFavorite = 0;
     newNode->prev = NULL;
     newNode->next = NULL;
     return newNode;
@@ -351,10 +349,9 @@ void displayQueue(const PlayQueue* q) {
         int pos = 1;
         temp = q->head;
         while (temp != NULL) {
-            printf("  %d. [S%d] %-16s | %-16s | %02d:%02d (%ds)%s%s\n",
+            printf("  %d. [S%d] %-16s | %-16s | %02d:%02d (%ds)%s\n",
                    pos, temp->songID, temp->title, temp->artist,
                    temp->duration / 60, temp->duration % 60, temp->duration,
-                   temp->isFavorite ? "  [FAV]" : "",
                    temp == q->current ? "  <-- PLAYING" : "");
             temp = temp->next;
             pos++;
