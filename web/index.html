@@ -66,6 +66,41 @@
       </div>
     </section>
 
+    <!-- Playlists Bar (between KPI panel and Queue View) -->
+    <section class="card playlist-bar" aria-label="Playlists">
+      <div class="playlist-bar-top">
+        <div class="playlist-bar-label">
+          <span class="kpi-label">Playlists</span>
+          <span id="playlistCountPill" class="chain-pill">1</span>
+        </div>
+        <div id="playlistTabs" class="playlist-tabs" role="tablist" aria-label="Switch playlist"></div>
+        <div class="playlist-controls">
+          <input id="newPlaylistInput" type="text" maxlength="40" placeholder="New playlist name…" aria-label="New playlist name" />
+          <button id="createPlaylistBtn" type="button" class="btn btn-primary btn-xs">+ New</button>
+          <button id="editPlaylistBtn" type="button" class="btn btn-ghost btn-xs" aria-expanded="false">Edit</button>
+        </div>
+      </div>
+      <div id="playlistNoteRow" class="playlist-note-row" hidden>
+        <span id="playlistDescDisplay" class="playlist-desc"></span>
+      </div>
+      <div id="playlistEditDrawer" class="playlist-edit-drawer" hidden>
+        <label class="field playlist-field-name">
+          <span>Name</span>
+          <input id="editPlaylistNameInput" type="text" maxlength="40" placeholder="Playlist name" />
+        </label>
+        <label class="field playlist-field-desc">
+          <span>Description</span>
+          <input id="editPlaylistDescInput" type="text" maxlength="100" placeholder="Optional note (e.g. Late night drive)" />
+        </label>
+        <div class="playlist-edit-actions">
+          <button id="savePlaylistMetaBtn" type="button" class="btn btn-primary btn-xs">Apply</button>
+          <button id="dupPlaylistBtn" type="button" class="btn btn-secondary btn-xs">Duplicate</button>
+          <button id="deletePlaylistBtn" type="button" class="btn btn-danger-soft btn-xs">Delete</button>
+          <button id="cancelPlaylistEditBtn" type="button" class="btn btn-ghost btn-xs">Close</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Hero Card: Doubly Linked List Queue View -->
     <section class="card queue-card" aria-labelledby="queueHeading">
       <div class="card-header queue-header">

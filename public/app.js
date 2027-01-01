@@ -360,6 +360,10 @@
 
   /* State */
   const state = {
+    playlists: [],
+    activePlaylistId: null,
+    playlistSeq: 1,
+    isEditingPlaylist: false,
     trace: null,
     commands: [...Q11_COMMANDS],
     activeStep: 0,
@@ -377,6 +381,20 @@
   const el = {
     loadJsonBtn: document.getElementById('loadJsonBtn'),
     jsonFileInput: document.getElementById('jsonFileInput'),
+    playlistCountPill: document.getElementById('playlistCountPill'),
+    playlistTabs: document.getElementById('playlistTabs'),
+    newPlaylistInput: document.getElementById('newPlaylistInput'),
+    createPlaylistBtn: document.getElementById('createPlaylistBtn'),
+    editPlaylistBtn: document.getElementById('editPlaylistBtn'),
+    playlistNoteRow: document.getElementById('playlistNoteRow'),
+    playlistDescDisplay: document.getElementById('playlistDescDisplay'),
+    playlistEditDrawer: document.getElementById('playlistEditDrawer'),
+    editPlaylistNameInput: document.getElementById('editPlaylistNameInput'),
+    editPlaylistDescInput: document.getElementById('editPlaylistDescInput'),
+    savePlaylistMetaBtn: document.getElementById('savePlaylistMetaBtn'),
+    dupPlaylistBtn: document.getElementById('dupPlaylistBtn'),
+    deletePlaylistBtn: document.getElementById('deletePlaylistBtn'),
+    cancelPlaylistEditBtn: document.getElementById('cancelPlaylistEditBtn'),
     kpiNowTitle: document.getElementById('kpiNowTitle'),
     kpiNowMeta: document.getElementById('kpiNowMeta'),
     kpiNextTitle: document.getElementById('kpiNextTitle'),
@@ -472,6 +490,89 @@
     return addr.length > 8 ? `0x…${addr.slice(-4)}` : addr;
   }
 
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function makePlaylistId() {
+    return `pl-${Date.now().toString(36)}-${state.playlistSeq++}`;
+  }
+
+  function getActivePlaylist() {
+    return state.playlists.find((p) => p.id === state.activePlaylistId) || state.playlists[0] || null;
+  }
+
+  function syncActivePlaylistToStore() {
+    const active = getActivePlaylist();
+    if (!active) return;
+    active.commands = deepClone(state.commands);
+    active.trace = deepClone(state.trace);
+    active.activeStep = state.activeStep;
+    active.currentSongID = state.currentSongID;
+    active.favouriteIDs = [...state.favouriteIDs];
+  }
+
+  function loadPlaylistIntoState(pl) {
+    state.activePlaylistId = pl.id;
+    state.commands = deepClone(pl.commands || []);
+    state.trace = deepClone(pl.trace || runMirrorTrace(state.commands, state.explain));
+    state.activeStep = Math.max(0, Math.min(pl.activeStep ?? (state.trace.steps.length - 1), state.trace.steps.length - 1));
+    state.currentSongID = pl.currentSongID ?? null;
+    state.favouriteIDs = Array.isArray(pl.favouriteIDs) ? [...pl.favouriteIDs] : [];
+    state.searchFilter = '';
+    el.searchInput.value = '';
+    const nodes = state.trace.steps?.[state.activeStep]?.nodes || [];
+    const maxId = nodes.reduce((m, n) => Math.max(m, n.songID), 0);
+    el.inputId.value = String(maxId + 1);
+    el.editPlaylistNameInput.value = pl.name;
+    el.editPlaylistDescInput.value = pl.description || '';
+  }
+
+  function switchPlaylist(playlistId) {
+    if (playlistId === state.activePlaylistId) return;
+    const target = state.playlists.find((p) => p.id === playlistId);
+    if (!target) return;
+    stopPlayback();
+    syncActivePlaylistToStore();
+    loadPlaylistIntoState(target);
+    showFeedback(`Switched to playlist "${target.name}".`, 'ok');
+    render();
+  }
+
+  function renderPlaylistBar() {
+    syncActivePlaylistToStore();
+    el.playlistCountPill.textContent = String(state.playlists.length);
+    el.playlistTabs.replaceChildren();
+
+    state.playlists.forEach((pl) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.role = 'tab';
+      const isActive = pl.id === state.activePlaylistId;
+      btn.className = 'playlist-tab' + (isActive ? ' active' : '');
+      btn.setAttribute('aria-selected', String(isActive));
+      const nodes = pl.trace?.steps?.[Math.min(pl.activeStep ?? 0, (pl.trace?.steps?.length || 1) - 1)]?.nodes || [];
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = pl.name;
+      const countSpan = document.createElement('span');
+      countSpan.className = 'playlist-tab-count';
+      countSpan.textContent = String(nodes.length);
+      btn.append(nameSpan, countSpan);
+      btn.addEventListener('click', () => switchPlaylist(pl.id));
+      el.playlistTabs.appendChild(btn);
+    });
+
+    const active = getActivePlaylist();
+    const desc = (active?.description || '').trim();
+    el.playlistNoteRow.hidden = !desc;
+    el.playlistDescDisplay.textContent = desc;
+
+    el.editPlaylistBtn.classList.toggle('active', state.isEditingPlaylist);
+    el.editPlaylistBtn.setAttribute('aria-expanded', String(state.isEditingPlaylist));
+    el.playlistEditDrawer.hidden = !state.isEditingPlaylist;
+    el.deletePlaylistBtn.disabled = state.playlists.length <= 1;
+  }
+
   function render() {
     const trace = state.trace;
     if (!trace || !trace.steps?.length) return;
@@ -483,6 +584,8 @@
     const currentNode = currentIdx >= 0 ? nodes[currentIdx] : null;
     const prevNode = currentIdx > 0 ? nodes[currentIdx - 1] : null;
     const nextNode = currentIdx >= 0 && currentIdx + 1 < nodes.length ? nodes[currentIdx + 1] : null;
+
+    renderPlaylistBar();
 
     /* Header & KPIs (driven by currently playing song node) */
     if (currentNode) {
@@ -778,14 +881,12 @@
   }
 
   function snapshotForSave() {
-    return JSON.parse(JSON.stringify({
-      version: 3,
-      commands: state.commands,
-      activeStep: state.activeStep,
-      currentSongID: state.currentSongID,
-      favouriteIDs: state.favouriteIDs,
-      trace: state.trace,
-    }));
+    syncActivePlaylistToStore();
+    return deepClone({
+      version: 4,
+      activePlaylistId: state.activePlaylistId,
+      playlists: state.playlists,
+    });
   }
 
   function loadSavedQueue() {
@@ -793,17 +894,47 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.trace?.steps) || !parsed.trace.steps.length) {
-        return null;
+      if (!parsed) return null;
+
+      /* New multi-playlist format (v4+) */
+      if (Array.isArray(parsed.playlists) && parsed.playlists.length) {
+        const valid = parsed.playlists.filter((p) => p && Array.isArray(p.trace?.steps) && p.trace.steps.length);
+        if (!valid.length) return null;
+        return {
+          version: 4,
+          activePlaylistId: valid.some((p) => p.id === parsed.activePlaylistId) ? parsed.activePlaylistId : valid[0].id,
+          playlists: valid.map((p) => ({
+            id: String(p.id || makePlaylistId()),
+            name: String(p.name || 'Playlist').slice(0, 40),
+            description: String(p.description || '').slice(0, 100),
+            commands: Array.isArray(p.commands) ? p.commands : [],
+            activeStep: Number.isInteger(p.activeStep) ? p.activeStep : p.trace.steps.length - 1,
+            currentSongID: Number.isInteger(p.currentSongID) ? p.currentSongID : null,
+            favouriteIDs: Array.isArray(p.favouriteIDs) ? p.favouriteIDs.filter((id) => Number.isInteger(id)) : [],
+            trace: p.trace,
+          })),
+        };
       }
-      return {
-        version: parsed.version || 1,
-        commands: Array.isArray(parsed.commands) ? parsed.commands : [],
-        activeStep: Number.isInteger(parsed.activeStep) ? parsed.activeStep : parsed.trace.steps.length - 1,
-        currentSongID: Number.isInteger(parsed.currentSongID) ? parsed.currentSongID : null,
-        favouriteIDs: Array.isArray(parsed.favouriteIDs) ? parsed.favouriteIDs.filter((id) => Number.isInteger(id)) : [],
-        trace: parsed.trace,
-      };
+
+      /* Migrate legacy single-queue saves (v1–v3) into "Main Queue" */
+      if (Array.isArray(parsed.trace?.steps) && parsed.trace.steps.length) {
+        const id = makePlaylistId();
+        return {
+          version: 4,
+          activePlaylistId: id,
+          playlists: [{
+            id,
+            name: 'Main Queue',
+            description: '',
+            commands: Array.isArray(parsed.commands) ? parsed.commands : [],
+            activeStep: Number.isInteger(parsed.activeStep) ? parsed.activeStep : parsed.trace.steps.length - 1,
+            currentSongID: Number.isInteger(parsed.currentSongID) ? parsed.currentSongID : null,
+            favouriteIDs: Array.isArray(parsed.favouriteIDs) ? parsed.favouriteIDs.filter((x) => Number.isInteger(x)) : [],
+            trace: parsed.trace,
+          }],
+        };
+      }
+      return null;
     } catch {
       return null;
     }
@@ -979,6 +1110,120 @@
     startPlaybackFrom(startNodes[startIdx].songID, true);
   });
 
+  function createNewPlaylist() {
+    const rawName = el.newPlaylistInput.value.trim();
+    const name = (rawName || `Playlist ${state.playlists.length + 1}`).slice(0, 40);
+    stopPlayback();
+    syncActivePlaylistToStore();
+    const emptyTrace = runMirrorTrace([], state.explain);
+    const pl = {
+      id: makePlaylistId(),
+      name,
+      description: '',
+      commands: [],
+      activeStep: 0,
+      currentSongID: null,
+      favouriteIDs: [],
+      trace: emptyTrace,
+    };
+    state.playlists.push(pl);
+    el.newPlaylistInput.value = '';
+    loadPlaylistIntoState(pl);
+    state.isEditingPlaylist = false;
+    state.isDirty = true;
+    showFeedback(`Created playlist "${name}". Add songs using the Operations Panel below.`, 'ok');
+    render();
+  }
+
+  el.createPlaylistBtn.addEventListener('click', createNewPlaylist);
+  el.newPlaylistInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      createNewPlaylist();
+    }
+  });
+
+  el.editPlaylistBtn.addEventListener('click', () => {
+    const active = getActivePlaylist();
+    if (!active) return;
+    state.isEditingPlaylist = !state.isEditingPlaylist;
+    if (state.isEditingPlaylist) {
+      el.editPlaylistNameInput.value = active.name;
+      el.editPlaylistDescInput.value = active.description || '';
+    }
+    renderPlaylistBar();
+  });
+
+  function applyPlaylistMetadata() {
+    const active = getActivePlaylist();
+    if (!active) return;
+    const nextName = el.editPlaylistNameInput.value.trim().slice(0, 40);
+    if (!nextName) {
+      showFeedback('Playlist name cannot be empty.', 'error');
+      return;
+    }
+    active.name = nextName;
+    active.description = el.editPlaylistDescInput.value.trim().slice(0, 100);
+    state.isEditingPlaylist = false;
+    state.isDirty = true;
+    showFeedback(`Updated playlist "${active.name}".`, 'ok');
+    render();
+  }
+
+  el.savePlaylistMetaBtn.addEventListener('click', applyPlaylistMetadata);
+  el.editPlaylistNameInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      applyPlaylistMetadata();
+    }
+  });
+  el.editPlaylistDescInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      applyPlaylistMetadata();
+    }
+  });
+
+  el.dupPlaylistBtn.addEventListener('click', () => {
+    const active = getActivePlaylist();
+    if (!active) return;
+    stopPlayback();
+    syncActivePlaylistToStore();
+    const copyName = `${active.name} (Copy)`.slice(0, 40);
+    const copy = deepClone(active);
+    copy.id = makePlaylistId();
+    copy.name = copyName;
+    state.playlists.push(copy);
+    loadPlaylistIntoState(copy);
+    state.isEditingPlaylist = false;
+    state.isDirty = true;
+    showFeedback(`Duplicated playlist as "${copyName}".`, 'ok');
+    render();
+  });
+
+  el.deletePlaylistBtn.addEventListener('click', () => {
+    if (state.playlists.length <= 1) {
+      showFeedback('At least one playlist is required.', 'error');
+      return;
+    }
+    const idx = state.playlists.findIndex((p) => p.id === state.activePlaylistId);
+    if (idx < 0) return;
+    stopPlayback();
+    const removedName = state.playlists[idx].name;
+    state.playlists.splice(idx, 1);
+    const nextPl = state.playlists[Math.max(0, idx - 1)];
+    loadPlaylistIntoState(nextPl);
+    state.isEditingPlaylist = false;
+    state.isDirty = true;
+    showFeedback(`Deleted playlist "${removedName}".`, 'ok');
+    render();
+  });
+
+  el.cancelPlaylistEditBtn.addEventListener('click', () => {
+    state.isEditingPlaylist = false;
+    renderPlaylistBar();
+  });
+
   el.saveQueueBtn.addEventListener('click', () => {
     persistQueue();
   });
@@ -986,12 +1231,12 @@
   el.discardQueueBtn.addEventListener('click', () => {
     stopPlayback();
     if (state.isDirty && state.lastSaved) {
-      const restored = JSON.parse(JSON.stringify(state.lastSaved));
-      state.commands = restored.commands;
-      state.trace = restored.trace;
-      state.activeStep = restored.activeStep;
-      state.currentSongID = restored.currentSongID ?? null;
-      state.favouriteIDs = Array.isArray(restored.favouriteIDs) ? restored.favouriteIDs : [];
+      const restored = deepClone(state.lastSaved);
+      state.playlists = restored.playlists;
+      state.activePlaylistId = restored.activePlaylistId;
+      const active = getActivePlaylist();
+      if (active) loadPlaylistIntoState(active);
+      state.isEditingPlaylist = false;
       state.isDirty = false;
       showFeedback('Discarded unsaved changes.', 'ok');
     } else {
@@ -1001,7 +1246,7 @@
         /* ignore */
       }
       state.isDirty = false;
-      showFeedback('Saved queue cleared — refresh will load the default Q11 queue.', 'ok');
+      showFeedback('Saved playlists cleared — refresh will load the default Q11 queue.', 'ok');
     }
     render();
   });
@@ -1108,11 +1353,9 @@
 
     const saved = loadSavedQueue();
     if (saved) {
-      state.commands = saved.commands;
-      state.trace = saved.trace;
-      state.activeStep = saved.activeStep;
-      state.currentSongID = saved.currentSongID;
-      state.favouriteIDs = saved.favouriteIDs;
+      state.playlists = saved.playlists;
+      state.activePlaylistId = saved.activePlaylistId;
+      loadPlaylistIntoState(getActivePlaylist());
       state.lastSaved = snapshotForSave();
       state.isDirty = false;
       render();
@@ -1126,8 +1369,19 @@
         if (!res.ok) continue;
         const json = await res.json();
         if (Array.isArray(json.steps) && json.steps.length) {
-          state.trace = json;
-          state.activeStep = Math.min(4, json.steps.length - 1);
+          const initialId = makePlaylistId();
+          state.playlists = [{
+            id: initialId,
+            name: 'Main Queue',
+            description: '',
+            commands: [...Q11_COMMANDS],
+            activeStep: Math.min(4, json.steps.length - 1),
+            currentSongID: null,
+            favouriteIDs: [],
+            trace: json,
+          }];
+          state.activePlaylistId = initialId;
+          loadPlaylistIntoState(state.playlists[0]);
           state.lastSaved = snapshotForSave();
           state.isDirty = false;
           render();
@@ -1138,8 +1392,20 @@
       }
     }
 
-    state.trace = runMirrorTrace(Q11_COMMANDS, state.explain);
-    state.activeStep = Math.min(4, state.trace.steps.length - 1);
+    const fallbackId = makePlaylistId();
+    const fallbackTrace = runMirrorTrace(Q11_COMMANDS, state.explain);
+    state.playlists = [{
+      id: fallbackId,
+      name: 'Main Queue',
+      description: '',
+      commands: [...Q11_COMMANDS],
+      activeStep: Math.min(4, fallbackTrace.steps.length - 1),
+      currentSongID: null,
+      favouriteIDs: [],
+      trace: fallbackTrace,
+    }];
+    state.activePlaylistId = fallbackId;
+    loadPlaylistIntoState(state.playlists[0]);
     state.lastSaved = snapshotForSave();
     state.isDirty = false;
     render();
