@@ -558,10 +558,7 @@
         }
 
         card.addEventListener('click', () => {
-          stopPlayback();
-          state.currentSongID = n.songID;
-          showFeedback(`Now Playing: [S${n.songID}] ${n.title} (prev=${prevAddr === 'NULL' ? 'NULL' : `S${nodes[idx - 1].songID}`}, next=${nextAddr === 'NULL' ? 'NULL' : `S${nodes[idx + 1].songID}`}).`, 'ok');
-          render();
+          startPlaybackFrom(n.songID, false);
         });
 
         const top = document.createElement('div');
@@ -829,6 +826,49 @@
     render();
   });
 
+  function startPlaybackFrom(songID, wrapFromTail = false) {
+    stopPlayback();
+    const nodes = getActiveNodes();
+    if (!nodes.length) {
+      showFeedback('Queue is empty — nothing to play.', 'error');
+      return;
+    }
+    let idx = nodes.findIndex((n) => n.songID === songID);
+    if (idx < 0) idx = 0;
+    if (wrapFromTail && idx >= nodes.length - 1) {
+      idx = 0;
+    }
+
+    const active = nodes[idx];
+    const prevLabel = idx > 0 ? `S${nodes[idx - 1].songID}` : 'NULL';
+    const nextLabel = idx + 1 < nodes.length ? `S${nodes[idx + 1].songID}` : 'NULL';
+    state.currentSongID = active.songID;
+
+    if (idx + 1 >= nodes.length) {
+      showFeedback(`Now Playing: [S${active.songID}] ${active.title} (prev=${prevLabel}, next=NULL — end of queue).`, 'ok');
+      render();
+      return;
+    }
+
+    el.playBtn.textContent = 'Pause';
+    showFeedback(`Playing from [S${active.songID}] ${active.title} (prev=${prevLabel}, next=${nextLabel}).`, 'ok');
+    render();
+    state.timer = setInterval(() => {
+      const curNodes = getActiveNodes();
+      const curIdx = resolveCurrentIndex(curNodes);
+      if (curIdx < 0 || curIdx + 1 >= curNodes.length) {
+        stopPlayback();
+        return;
+      }
+      const nextNode = curNodes[curIdx + 1];
+      const nPrev = `S${curNodes[curIdx].songID}`;
+      const nNext = curIdx + 2 < curNodes.length ? `S${curNodes[curIdx + 2].songID}` : 'NULL';
+      state.currentSongID = nextNode.songID;
+      showFeedback(`Now Playing: [S${nextNode.songID}] ${nextNode.title} (prev=${nPrev}, next=${nNext}).`, 'ok');
+      render();
+    }, 1150);
+  }
+
   el.playBtn.addEventListener('click', () => {
     if (state.timer) {
       stopPlayback();
@@ -840,21 +880,7 @@
       return;
     }
     const startIdx = resolveCurrentIndex(startNodes);
-    if (startIdx >= startNodes.length - 1) {
-      state.currentSongID = startNodes[0].songID;
-    }
-    el.playBtn.textContent = 'Pause';
-    render();
-    state.timer = setInterval(() => {
-      const nodes = getActiveNodes();
-      const idx = resolveCurrentIndex(nodes);
-      if (idx < 0 || idx + 1 >= nodes.length) {
-        stopPlayback();
-        return;
-      }
-      state.currentSongID = nodes[idx + 1].songID;
-      render();
-    }, 1150);
+    startPlaybackFrom(startNodes[startIdx].songID, true);
   });
 
   el.saveQueueBtn.addEventListener('click', () => {
