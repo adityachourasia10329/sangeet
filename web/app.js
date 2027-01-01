@@ -175,6 +175,7 @@
             label: `Insert S${cmd.songID} after S${cmd.targetSongID} (Queue is empty)`,
             kind: 'error',
             status: 'Queue is empty',
+            targetSongID: cmd.targetSongID,
             explain: `Queue is empty; cannot locate target [S${cmd.targetSongID}] for insertAfter.`,
           });
           continue;
@@ -186,6 +187,7 @@
             label: `Insert S${cmd.songID} after S${cmd.targetSongID} (${err})`,
             kind: 'error',
             status: err,
+            targetSongID: cmd.targetSongID,
             explain: err === 'Duplicate songID'
               ? `Rejected duplicate songID S${cmd.songID}; existing queue links left untouched.`
               : 'Aborted: invalid song input.',
@@ -199,6 +201,7 @@
             label: `Insert S${cmd.songID} after S${cmd.targetSongID} (Song not found)`,
             kind: 'error',
             status: 'Song not found',
+            targetSongID: cmd.targetSongID,
             explain: `Target [S${cmd.targetSongID}] not found; no memory allocated and no links changed.`,
           });
           continue;
@@ -278,6 +281,7 @@
             label: `Delete S${cmd.songID} by ID`,
             kind: 'error',
             status: 'Queue is empty',
+            targetSongID: cmd.songID,
             explain: `Queue is empty (head == NULL); cannot delete [S${cmd.songID}].`,
           });
           continue;
@@ -289,6 +293,7 @@
             label: `Delete S${cmd.songID} by ID`,
             kind: 'error',
             status: 'Song not found',
+            targetSongID: cmd.songID,
             explain: `Target [S${cmd.songID}] not found after scanning to NULL; no pointers changed.`,
           });
           continue;
@@ -570,23 +575,27 @@
       chip.role = 'tab';
       chip.className = `step-chip kind-${s.kind}` + (s.step === state.activeStep ? ' active' : '');
       chip.setAttribute('aria-selected', String(s.step === state.activeStep));
-      const shortLbl = s.op === 'init'
-        ? '0: Init'
-        : s.op === 'insertAtFront'
-          ? `${s.step}: +Front S${s.highlightSongID}`
-          : s.op === 'insertAtRear'
-            ? `${s.step}: +Rear S${s.highlightSongID}`
-            : s.op === 'insertAfter'
-              ? `${s.step}: +After S${s.targetSongID}`
-              : s.op === 'deleteFromFront'
-                ? `${s.step}: -Front`
-                : s.op === 'deleteFromRear'
-                  ? `${s.step}: -Rear`
-                  : s.op === 'deleteSong'
-                    ? `${s.step}: -S${s.targetSongID > 0 ? s.targetSongID : s.removedSongID}`
-                    : s.op === 'searchSongByTitle'
-                      ? `${s.step}: Search`
-                      : `${s.step}: ${s.op}`;
+      let shortLbl;
+      if (s.op === 'init') {
+        shortLbl = '0: Init';
+      } else if (s.op === 'insertAtFront') {
+        shortLbl = s.highlightSongID > 0 ? `${s.step}: +Front S${s.highlightSongID}` : `${s.step}: +Front (Err)`;
+      } else if (s.op === 'insertAtRear') {
+        shortLbl = s.highlightSongID > 0 ? `${s.step}: +Rear S${s.highlightSongID}` : `${s.step}: +Rear (Err)`;
+      } else if (s.op === 'insertAfter') {
+        shortLbl = s.targetSongID > 0 ? `${s.step}: +After S${s.targetSongID}` : `${s.step}: +After`;
+      } else if (s.op === 'deleteFromFront') {
+        shortLbl = `${s.step}: -Front`;
+      } else if (s.op === 'deleteFromRear') {
+        shortLbl = `${s.step}: -Rear`;
+      } else if (s.op === 'deleteSong') {
+        const id = s.targetSongID > 0 ? s.targetSongID : s.removedSongID;
+        shortLbl = id > 0 ? `${s.step}: -S${id}` : `${s.step}: -ID`;
+      } else if (s.op === 'searchSongByTitle') {
+        shortLbl = `${s.step}: Search`;
+      } else {
+        shortLbl = `${s.step}: ${s.op}`;
+      }
       chip.textContent = shortLbl;
       chip.addEventListener('click', () => {
         stopPlayback();
@@ -613,8 +622,9 @@
 
   async function executeCommand(cmd) {
     stopPlayback();
-    const candidate = [...state.commands, cmd];
-    await runCommands(candidate);
+    /* Branch from the currently viewed step so operations apply to what is on screen. */
+    const baseCommands = state.commands.slice(0, state.activeStep);
+    await runCommands([...baseCommands, cmd]);
   }
 
   async function runCommands(commands) {
