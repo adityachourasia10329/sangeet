@@ -362,7 +362,6 @@
     commands: [...Q11_COMMANDS],
     activeStep: 0,
     explain: true,
-    stdoutScope: 'step', // 'step' | 'full'
     searchFilter: '',
     timer: null,
     liveBridge: false,
@@ -406,10 +405,6 @@
     searchBtn: document.getElementById('searchBtn'),
     clearSearchBtn: document.getElementById('clearSearchBtn'),
     opFeedback: document.getElementById('opFeedback'),
-    stdoutControls: document.getElementById('stdoutControls'),
-    stdoutScopeBtn: document.getElementById('stdoutScopeBtn'),
-    copyStdoutBtn: document.getElementById('copyStdoutBtn'),
-    stdoutPanel: document.getElementById('stdoutPanel'),
   };
 
   function showFeedback(text, kind = '') {
@@ -612,16 +607,6 @@
 
     /* Save changes prompt */
     el.savePromptBanner.hidden = !state.isDirty;
-
-    /* Raw C stdout */
-    if (state.stdoutScope === 'full') {
-      el.stdoutPanel.textContent = trace.fullStdout
-        || trace.steps.map((s) => s.stdout || buildStdoutText(s, state.explain)).join('\n');
-      el.stdoutScopeBtn.textContent = 'Active Step';
-    } else {
-      el.stdoutPanel.textContent = step.stdout || buildStdoutText(step, state.explain);
-      el.stdoutScopeBtn.textContent = 'Full Run';
-    }
   }
 
   function snapshotForSave() {
@@ -845,20 +830,6 @@
     state.searchFilter = '';
     el.searchInput.value = '';
     render();
-  });
-
-  el.stdoutScopeBtn.addEventListener('click', () => {
-    state.stdoutScope = state.stdoutScope === 'step' ? 'full' : 'step';
-    render();
-  });
-
-  el.copyStdoutBtn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(el.stdoutPanel.textContent || '');
-      showFeedback('Copied raw C stdout log to clipboard.', 'ok');
-    } catch {
-      showFeedback('Clipboard copy blocked by browser permissions.', 'error');
-    }
   });
 
   /* Initial Load: prefer saved queue in localStorage, then /dist/trace.json, then mirror. */

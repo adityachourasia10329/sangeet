@@ -96,9 +96,8 @@
       </div>
     </section>
 
-    <!-- Bottom Split: Operations Panel | Trace Log -->
+    <!-- Operations Panel -->
     <div class="workspace-grid">
-      <!-- Operations Panel -->
       <section class="card ops-card" aria-labelledby="opsHeading">
         <div class="card-header">
           <h2 id="opsHeading">Operations Panel</h2>
@@ -158,22 +157,6 @@
             <span><strong>rear / insertAfter / deleteSong / search / total:</strong> O(n)</span>
           </div>
         </div>
-      </section>
-
-      <!-- Step-by-Step Trace Log (Raw C stdout) -->
-      <section class="card log-card" aria-labelledby="logHeading">
-        <div class="card-header">
-          <div class="header-left">
-            <h2 id="logHeading">Step-by-Step Trace Log</h2>
-          </div>
-          <div id="stdoutControls" class="stdout-controls">
-            <button id="stdoutScopeBtn" type="button" class="btn btn-ghost btn-xs"
-              title="Toggle between active step and full run stdout">Full Run</button>
-            <button id="copyStdoutBtn" type="button" class="btn btn-ghost btn-xs">Copy</button>
-          </div>
-        </div>
-
-        <pre id="stdoutPanel" class="stdout-well mono"></pre>
       </section>
     </div>
   </div>
