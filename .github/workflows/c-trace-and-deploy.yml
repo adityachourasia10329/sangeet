@@ -41,6 +41,9 @@ jobs:
           if [ -f q11_/q11_music_queue.c ]; then
             gcc -Wall -Wextra -Wpedantic -Wshadow -std=c11 -O2 q11_/q11_music_queue.c -o dist/q11_viva
           fi
+          if [ -f q11_/dll_music_queue.c ]; then
+            gcc -Wall -Wextra -Wpedantic -Wshadow -std=c11 -O2 q11_/dll_music_queue.c -o dist/dll_music_queue
+          fi
 
       - name: Run C self-tests (zero leaks / empty & single-node safety)
         run: |
@@ -48,6 +51,9 @@ jobs:
           ./dist/sangeet_standalone --self-test
           if [ -x dist/q11_viva ]; then
             ./dist/q11_viva
+          fi
+          if [ -x dist/dll_music_queue ]; then
+            ./dist/dll_music_queue
           fi
 
       - name: Regenerate dist/trace.json from real C binary
