@@ -354,6 +354,8 @@
     };
   }
 
+  const STORAGE_KEY = 'sangeet_saved_queue_v1';
+
   /* State */
   const state = {
     trace: null,
@@ -364,6 +366,8 @@
     searchFilter: '',
     timer: null,
     liveBridge: false,
+    isDirty: false,
+    lastSaved: null,
   };
 
   /* DOM Refs */
@@ -384,8 +388,9 @@
     stepCounter: document.getElementById('stepCounter'),
     queueViewport: document.getElementById('queueViewport'),
     stepScrubber: document.getElementById('stepScrubber'),
-    explainBanner: document.getElementById('explainBanner'),
-    explainText: document.getElementById('explainText'),
+    savePromptBanner: document.getElementById('savePromptBanner'),
+    saveQueueBtn: document.getElementById('saveQueueBtn'),
+    discardQueueBtn: document.getElementById('discardQueueBtn'),
     inputId: document.getElementById('inputId'),
     inputTitle: document.getElementById('inputTitle'),
     inputArtist: document.getElementById('inputArtist'),
@@ -605,9 +610,8 @@
       el.stepScrubber.appendChild(chip);
     });
 
-    /* Explain banner */
-    el.explainBanner.hidden = !state.explain;
-    el.explainText.textContent = step.explain || 'No pointer change recorded for this step.';
+    /* Save changes prompt */
+    el.savePromptBanner.hidden = !state.isDirty;
 
     /* Raw C stdout */
     if (state.stdoutScope === 'full') {
@@ -620,11 +624,58 @@
     }
   }
 
+  function snapshotForSave() {
+    return JSON.parse(JSON.stringify({
+      version: 1,
+      commands: state.commands,
+      activeStep: state.activeStep,
+      trace: state.trace,
+    }));
+  }
+
+  function loadSavedQueue() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.trace?.steps) || !parsed.trace.steps.length) {
+        return null;
+      }
+      return {
+        version: 1,
+        commands: Array.isArray(parsed.commands) ? parsed.commands : [],
+        activeStep: Number.isInteger(parsed.activeStep) ? parsed.activeStep : parsed.trace.steps.length - 1,
+        trace: parsed.trace,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function persistQueue() {
+    const snap = snapshotForSave();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+    } catch {
+      showFeedback('Could not save to browser storage (storage may be full or disabled).', 'error');
+      return false;
+    }
+    state.lastSaved = snap;
+    state.isDirty = false;
+    render();
+    showFeedback('Changes saved — your queue will persist after refresh.', 'ok');
+    return true;
+  }
+
   async function executeCommand(cmd) {
     stopPlayback();
     /* Branch from the currently viewed step so operations apply to what is on screen. */
     const baseCommands = state.commands.slice(0, state.activeStep);
-    await runCommands([...baseCommands, cmd]);
+    const last = await runCommands([...baseCommands, cmd]);
+    if (cmd.op !== 'SEARCH' && last && last.kind !== 'error') {
+      state.isDirty = true;
+      render();
+    }
   }
 
   async function runCommands(commands) {
@@ -643,7 +694,7 @@
           const last = data.steps[state.activeStep];
           showFeedback(last.explain, last.kind === 'error' ? 'error' : 'ok');
           render();
-          return;
+          return last;
         }
         if (data.blockedByOS) {
           state.liveBridge = false;
@@ -659,6 +710,7 @@
     const last = mirrorTrace.steps[state.activeStep];
     showFeedback(last.explain, last.kind === 'error' ? 'error' : 'ok');
     render();
+    return last;
   }
 
   function readSongForm() {
@@ -711,6 +763,28 @@
     }, 1150);
   });
 
+  el.saveQueueBtn.addEventListener('click', () => {
+    persistQueue();
+  });
+
+  el.discardQueueBtn.addEventListener('click', () => {
+    if (!state.lastSaved) return;
+    stopPlayback();
+    const restored = JSON.parse(JSON.stringify(state.lastSaved));
+    state.commands = restored.commands;
+    state.trace = restored.trace;
+    state.activeStep = restored.activeStep;
+    state.isDirty = false;
+    showFeedback('Discarded unsaved changes.', 'ok');
+    render();
+  });
+
+  window.addEventListener('beforeunload', (ev) => {
+    if (!state.isDirty) return;
+    ev.preventDefault();
+    ev.returnValue = '';
+  });
+
   el.loadJsonBtn.addEventListener('click', () => el.jsonFileInput.click());
   el.jsonFileInput.addEventListener('change', (ev) => {
     const file = ev.target.files?.[0];
@@ -723,7 +797,8 @@
         stopPlayback();
         state.trace = parsed;
         state.activeStep = Math.min(4, parsed.steps.length - 1);
-        showFeedback(`Loaded ${parsed.steps.length} steps from ${file.name}.`, 'ok');
+        state.isDirty = true;
+        showFeedback(`Loaded ${parsed.steps.length} steps from ${file.name}. Save changes to keep after refresh.`, 'ok');
         render();
       } catch (err) {
         showFeedback(err.message, 'error');
@@ -786,7 +861,7 @@
     }
   });
 
-  /* Initial Load: prefer /api/health + dist/trace.json, gracefully fall back to mirror. */
+  /* Initial Load: prefer saved queue in localStorage, then /dist/trace.json, then mirror. */
   async function init() {
     try {
       const healthRes = await fetch('/api/health');
@@ -798,6 +873,17 @@
       state.liveBridge = false;
     }
 
+    const saved = loadSavedQueue();
+    if (saved) {
+      state.commands = saved.commands;
+      state.trace = saved.trace;
+      state.activeStep = saved.activeStep;
+      state.lastSaved = snapshotForSave();
+      state.isDirty = false;
+      render();
+      return;
+    }
+
     const candidateUrls = ['/dist/trace.json', '../dist/trace.json'];
     for (const url of candidateUrls) {
       try {
@@ -807,6 +893,8 @@
         if (Array.isArray(json.steps) && json.steps.length) {
           state.trace = json;
           state.activeStep = Math.min(4, json.steps.length - 1);
+          state.lastSaved = snapshotForSave();
+          state.isDirty = false;
           render();
           return;
         }
@@ -817,6 +905,8 @@
 
     state.trace = runMirrorTrace(Q11_COMMANDS, state.explain);
     state.activeStep = Math.min(4, state.trace.steps.length - 1);
+    state.lastSaved = snapshotForSave();
+    state.isDirty = false;
     render();
   }
 

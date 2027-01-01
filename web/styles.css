@@ -483,11 +483,13 @@ body {
   border-color: var(--sage);
 }
 
-/* Explain Banner */
-.explain-banner {
+/* Save Changes Banner */
+.save-banner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   padding: 9px 16px;
   border-top: 1px solid var(--border);
   background: var(--well);
@@ -496,19 +498,18 @@ body {
   color: var(--text-secondary);
 }
 
-.explain-banner[hidden] {
+.save-banner[hidden] {
   display: none;
 }
 
-.explain-tag {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.67rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--terracotta);
-  color: #fdfbf7;
-  flex-shrink: 0;
+.save-text {
+  font-weight: 500;
+}
+
+.save-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Bottom Split */
