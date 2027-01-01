@@ -1,24 +1,11 @@
-/*
- * ============================================================================
- *  DSA Project - Q11: Music Play Queue using a Doubly Linked List (SANGEET)
- * ============================================================================
- *  Each SongNode stores BOTH `prev` and `next` pointers, so the player can
- *  identify the currently playing song (`current`) and move backward (`prev`)
- *  or forward (`next`) in O(1) time.
- *
- *  Compile : gcc -Wall -Wextra -std=c11 dll_music_queue.c -o dll_music_queue
- *  Run     : ./dll_music_queue
- * ============================================================================
- */
+
 
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* ----------------------------------------------------------------------------
- * Part (a): Doubly linked SongNode structure
- * ---------------------------------------------------------------------------- */
+
 typedef struct SongNode {
     int songID;
     char title[100];
@@ -76,9 +63,7 @@ static int equalsIgnoreCase(const char* a, const char* b) {
     return (*a == '\0' && *b == '\0');
 }
 
-/* ----------------------------------------------------------------------------
- * Part (a): insertAtFront() and deleteFromFront()  [both O(1)]
- * ---------------------------------------------------------------------------- */
+
 
 void insertAtFront(PlayQueue* q, int songID, const char* title,
                    const char* artist, int duration) {
@@ -127,9 +112,7 @@ void deleteFromFront(PlayQueue* q) {
     free(temp);
 }
 
-/* ----------------------------------------------------------------------------
- * Part (b): insertAtRear() and deleteFromRear()  [both O(1) with tail!]
- * ---------------------------------------------------------------------------- */
+
 
 void insertAtRear(PlayQueue* q, int songID, const char* title,
                   const char* artist, int duration) {
@@ -176,10 +159,6 @@ void deleteFromRear(PlayQueue* q) {
     }
     free(temp);
 }
-
-/* ----------------------------------------------------------------------------
- * Part (c): insertAfter() and deleteSong()  [both O(n) to find target ID]
- * ---------------------------------------------------------------------------- */
 
 void insertAfter(PlayQueue* q, int targetSongID, int songID,
                  const char* title, const char* artist, int duration) {
@@ -253,10 +232,6 @@ void deleteSong(PlayQueue* q, int songID) {
     free(temp);
 }
 
-/* ----------------------------------------------------------------------------
- * Player Navigation: identify current song, check prev / next pointers  [O(1)]
- * ---------------------------------------------------------------------------- */
-
 void showCurrentSong(const PlayQueue* q) {
     if (q->current == NULL) {
         printf("Now Playing: (none - queue is empty)\n");
@@ -321,9 +296,7 @@ int selectCurrentSong(PlayQueue* q, int songID) {
     return 0;
 }
 
-/* ----------------------------------------------------------------------------
- * Part (d): searchSong(), displayTotalDuration(), forward/reverse display
- * ---------------------------------------------------------------------------- */
+
 
 int searchSong(const SongNode* head, const char* title) {
     int position = 1;
@@ -392,50 +365,8 @@ void displayQueue(const PlayQueue* q) {
     printf("\n");
 }
 
-/* Toggles favourite flag on the song matching songID. */
-int toggleFavorite(PlayQueue* q, int songID) {
-    SongNode* temp = q->head;
-    while (temp != NULL) {
-        if (temp->songID == songID) {
-            temp->isFavorite = !temp->isFavorite;
-            printf("Favorite %s: [S%d] %s - %s\n",
-                   temp->isFavorite ? "ON " : "OFF",
-                   temp->songID, temp->title, temp->artist);
-            return temp->isFavorite;
-        }
-        temp = temp->next;
-    }
-    printf("Cannot toggle favorite: song S%d not found.\n", songID);
-    return -1;
-}
 
-/* Displays ONLY songs marked as favourite (Your Favourite Playlist). */
-void displayFavorites(const PlayQueue* q) {
-    const SongNode* temp = q->head;
-    int count = 0;
-    int totalSeconds = 0;
 
-    printf("=== Your Favourite Playlist ===\n");
-    while (temp != NULL) {
-        if (temp->isFavorite) {
-            count++;
-            totalSeconds += temp->duration;
-            printf("  %d. [S%d] %-16s | %-16s | %02d:%02d (%ds) [FAV]\n",
-                   count, temp->songID, temp->title, temp->artist,
-                   temp->duration / 60, temp->duration % 60, temp->duration);
-        }
-        temp = temp->next;
-    }
-
-    if (count == 0) {
-        printf("  (no favourite songs yet)\n");
-    } else {
-        printf("  Favourites: %d song%s | Total: %02d:%02d (%ds)\n",
-               count, count == 1 ? "" : "s",
-               totalSeconds / 60, totalSeconds % 60, totalSeconds);
-    }
-    printf("\n");
-}
 
 void displayQueueReverse(const PlayQueue* q) {
     const SongNode* temp = q->tail;
@@ -484,12 +415,7 @@ int main(void) {
     insertAfter(&q, 1, 4, "Apna Bana Le", "Arijit Singh", 261);
     displayQueue(&q);
 
-    printf("Favourite playlist demo:\n");
-    toggleFavorite(&q, 1);     /* mark S1 as FAV */
-    toggleFavorite(&q, 4);     /* mark S4 as FAV */
-    displayFavorites(&q);      /* shows ONLY S1 and S4 */
-    toggleFavorite(&q, 4);     /* remove S4 from FAV */
-    displayFavorites(&q);      /* shows ONLY S1 */
+   
 
     printf("Reverse link check (tail -> prev -> NULL):\n");
     displayQueueReverse(&q);
