@@ -49,12 +49,12 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
+          "addr": "0x556337b9d020",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 1] Insert S1 at front - Kesariya (OK)\n[EXPLAIN] Queue was empty; set head = [S1] and [S1]->next = NULL.\n  Chain : HEAD -> [S1] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=NULL\n  Total : 1 song | 268s (04:28)\n"
+      "stdout": "[Step 1] Insert S1 at front - Kesariya (OK)\n[EXPLAIN] Queue was empty; set head = [S1] and [S1]->next = NULL.\n  Chain : HEAD -> [S1] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=NULL\n  Total : 1 song | 268s (04:28)\n"
     },
     {
       "step": 2,
@@ -78,8 +78,8 @@
           "artist": "Arijit Singh",
           "duration": 262,
           "durationFmt": "04:22",
-          "addr": "0x563015efa100",
-          "nextAddr": "0x563015efa020",
+          "addr": "0x556337b9d100",
+          "nextAddr": "0x556337b9d020",
           "nextSongID": 1
         },
         {
@@ -88,12 +88,12 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
+          "addr": "0x556337b9d020",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 2] Insert S2 at front - Tum Hi Ho (OK)\n[EXPLAIN] Linked [S2]->next to old head [S1], then moved head to [S2].\n  Chain : HEAD -> [S2] -> [S1] -> NULL\n  [1] [S2] Tum Hi Ho          | Arijit Singh       | 04:22 (262s) | addr=0x563015efa100 -> next=0x563015efa020\n  [2] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=NULL\n  Total : 2 songs | 530s (08:50)\n"
+      "stdout": "[Step 2] Insert S2 at front - Tum Hi Ho (OK)\n[EXPLAIN] Linked [S2]->next to old head [S1], then moved head to [S2].\n  Chain : HEAD -> [S2] -> [S1] -> NULL\n  [1] [S2] Tum Hi Ho          | Arijit Singh       | 04:22 (262s) | addr=0x556337b9d100 -> next=0x556337b9d020\n  [2] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=NULL\n  Total : 2 songs | 530s (08:50)\n"
     },
     {
       "step": 3,
@@ -117,8 +117,8 @@
           "artist": "Arijit Singh",
           "duration": 262,
           "durationFmt": "04:22",
-          "addr": "0x563015efa100",
-          "nextAddr": "0x563015efa020",
+          "addr": "0x556337b9d100",
+          "nextAddr": "0x556337b9d020",
           "nextSongID": 1
         },
         {
@@ -127,8 +127,8 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
-          "nextAddr": "0x563015efa1e0",
+          "addr": "0x556337b9d020",
+          "nextAddr": "0x556337b9d1e0",
           "nextSongID": 3
         },
         {
@@ -137,12 +137,12 @@
           "artist": "Sukhwinder Singh",
           "duration": 413,
           "durationFmt": "06:53",
-          "addr": "0x563015efa1e0",
+          "addr": "0x556337b9d1e0",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 3] Insert S3 at rear - Chaiyya Chaiyya (OK)\n[EXPLAIN] Walked temp to tail [S1], then linked [S1]->next = [S3] -> NULL.\n  Chain : HEAD -> [S2] -> [S1] -> [S3] -> NULL\n  [1] [S2] Tum Hi Ho          | Arijit Singh       | 04:22 (262s) | addr=0x563015efa100 -> next=0x563015efa020\n  [2] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=0x563015efa1e0\n  [3] [S3] Chaiyya Chaiyya    | Sukhwinder Singh   | 06:53 (413s) | addr=0x563015efa1e0 -> next=NULL\n  Total : 3 songs | 943s (15:43)\n"
+      "stdout": "[Step 3] Insert S3 at rear - Chaiyya Chaiyya (OK)\n[EXPLAIN] Walked temp to tail [S1], then linked [S1]->next = [S3] -> NULL.\n  Chain : HEAD -> [S2] -> [S1] -> [S3] -> NULL\n  [1] [S2] Tum Hi Ho          | Arijit Singh       | 04:22 (262s) | addr=0x556337b9d100 -> next=0x556337b9d020\n  [2] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=0x556337b9d1e0\n  [3] [S3] Chaiyya Chaiyya    | Sukhwinder Singh   | 06:53 (413s) | addr=0x556337b9d1e0 -> next=NULL\n  Total : 3 songs | 943s (15:43)\n"
     },
     {
       "step": 4,
@@ -166,8 +166,8 @@
           "artist": "Arijit Singh",
           "duration": 262,
           "durationFmt": "04:22",
-          "addr": "0x563015efa100",
-          "nextAddr": "0x563015efa020",
+          "addr": "0x556337b9d100",
+          "nextAddr": "0x556337b9d020",
           "nextSongID": 1
         },
         {
@@ -176,8 +176,8 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
-          "nextAddr": "0x563015efa2c0",
+          "addr": "0x556337b9d020",
+          "nextAddr": "0x556337b9d2c0",
           "nextSongID": 4
         },
         {
@@ -186,8 +186,8 @@
           "artist": "Arijit Singh",
           "duration": 261,
           "durationFmt": "04:21",
-          "addr": "0x563015efa2c0",
-          "nextAddr": "0x563015efa1e0",
+          "addr": "0x556337b9d2c0",
+          "nextAddr": "0x556337b9d1e0",
           "nextSongID": 3
         },
         {
@@ -196,12 +196,12 @@
           "artist": "Sukhwinder Singh",
           "duration": 413,
           "durationFmt": "06:53",
-          "addr": "0x563015efa1e0",
+          "addr": "0x556337b9d1e0",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 4] Insert S4 after S1 - Apna Bana Le (OK)\n[EXPLAIN] Spliced [S4] between [S1] and [S3] (new->next = [S3], then [S1]->next = [S4]).\n  Chain : HEAD -> [S2] -> [S1] -> [S4] -> [S3] -> NULL\n  [1] [S2] Tum Hi Ho          | Arijit Singh       | 04:22 (262s) | addr=0x563015efa100 -> next=0x563015efa020\n  [2] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=0x563015efa2c0\n  [3] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x563015efa2c0 -> next=0x563015efa1e0\n  [4] [S3] Chaiyya Chaiyya    | Sukhwinder Singh   | 06:53 (413s) | addr=0x563015efa1e0 -> next=NULL\n  Total : 4 songs | 1204s (20:04)\n"
+      "stdout": "[Step 4] Insert S4 after S1 - Apna Bana Le (OK)\n[EXPLAIN] Spliced [S4] between [S1] and [S3] (new->next = [S3], then [S1]->next = [S4]).\n  Chain : HEAD -> [S2] -> [S1] -> [S4] -> [S3] -> NULL\n  [1] [S2] Tum Hi Ho          | Arijit Singh       | 04:22 (262s) | addr=0x556337b9d100 -> next=0x556337b9d020\n  [2] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=0x556337b9d2c0\n  [3] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x556337b9d2c0 -> next=0x556337b9d1e0\n  [4] [S3] Chaiyya Chaiyya    | Sukhwinder Singh   | 06:53 (413s) | addr=0x556337b9d1e0 -> next=NULL\n  Total : 4 songs | 1204s (20:04)\n"
     },
     {
       "step": 5,
@@ -225,8 +225,8 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
-          "nextAddr": "0x563015efa2c0",
+          "addr": "0x556337b9d020",
+          "nextAddr": "0x556337b9d2c0",
           "nextSongID": 4
         },
         {
@@ -235,8 +235,8 @@
           "artist": "Arijit Singh",
           "duration": 261,
           "durationFmt": "04:21",
-          "addr": "0x563015efa2c0",
-          "nextAddr": "0x563015efa1e0",
+          "addr": "0x556337b9d2c0",
+          "nextAddr": "0x556337b9d1e0",
           "nextSongID": 3
         },
         {
@@ -245,12 +245,12 @@
           "artist": "Sukhwinder Singh",
           "duration": 413,
           "durationFmt": "06:53",
-          "addr": "0x563015efa1e0",
+          "addr": "0x556337b9d1e0",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 5] Delete from front (played S2) (OK)\n[EXPLAIN] Advanced head from [S2] to [S1], then freed old head [S2].\n  Chain : HEAD -> [S1] -> [S4] -> [S3] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=0x563015efa2c0\n  [2] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x563015efa2c0 -> next=0x563015efa1e0\n  [3] [S3] Chaiyya Chaiyya    | Sukhwinder Singh   | 06:53 (413s) | addr=0x563015efa1e0 -> next=NULL\n  Total : 3 songs | 942s (15:42)\n"
+      "stdout": "[Step 5] Delete from front (played S2) (OK)\n[EXPLAIN] Advanced head from [S2] to [S1], then freed old head [S2].\n  Chain : HEAD -> [S1] -> [S4] -> [S3] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=0x556337b9d2c0\n  [2] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x556337b9d2c0 -> next=0x556337b9d1e0\n  [3] [S3] Chaiyya Chaiyya    | Sukhwinder Singh   | 06:53 (413s) | addr=0x556337b9d1e0 -> next=NULL\n  Total : 3 songs | 942s (15:42)\n"
     },
     {
       "step": 6,
@@ -274,8 +274,8 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
-          "nextAddr": "0x563015efa2c0",
+          "addr": "0x556337b9d020",
+          "nextAddr": "0x556337b9d2c0",
           "nextSongID": 4
         },
         {
@@ -284,12 +284,12 @@
           "artist": "Arijit Singh",
           "duration": 261,
           "durationFmt": "04:21",
-          "addr": "0x563015efa2c0",
+          "addr": "0x556337b9d2c0",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 6] Delete S3 (tail node) (OK)\n[EXPLAIN] Target [S3] was tail; set prev [S4]->next = NULL, then freed [S3].\n  Chain : HEAD -> [S1] -> [S4] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=0x563015efa2c0\n  [2] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x563015efa2c0 -> next=NULL\n  Total : 2 songs | 529s (08:49)\n"
+      "stdout": "[Step 6] Delete S3 (tail node) (OK)\n[EXPLAIN] Target [S3] was tail; set prev [S4]->next = NULL, then freed [S3].\n  Chain : HEAD -> [S1] -> [S4] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=0x556337b9d2c0\n  [2] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x556337b9d2c0 -> next=NULL\n  Total : 2 songs | 529s (08:49)\n"
     },
     {
       "step": 7,
@@ -313,8 +313,8 @@
           "artist": "Arijit Singh",
           "duration": 268,
           "durationFmt": "04:28",
-          "addr": "0x563015efa020",
-          "nextAddr": "0x563015efa2c0",
+          "addr": "0x556337b9d020",
+          "nextAddr": "0x556337b9d2c0",
           "nextSongID": 4
         },
         {
@@ -323,12 +323,12 @@
           "artist": "Arijit Singh",
           "duration": 261,
           "durationFmt": "04:21",
-          "addr": "0x563015efa2c0",
+          "addr": "0x556337b9d2c0",
           "nextAddr": "NULL",
           "nextSongID": -1
         }
       ],
-      "stdout": "[Step 7] Search \"Apna Bana Le\" (FOUND)\n[EXPLAIN] Scanned 2 node(s) from head; matched \"Apna Bana Le\" at position 2 ([S4]).\n  Chain : HEAD -> [S1] -> [S4] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x563015efa020 -> next=0x563015efa2c0\n  [2] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x563015efa2c0 -> next=NULL\n  Total : 2 songs | 529s (08:49)\n"
+      "stdout": "[Step 7] Search \"Apna Bana Le\" (FOUND)\n[EXPLAIN] Scanned 2 node(s) from head; matched \"Apna Bana Le\" at position 2 ([S4]).\n  Chain : HEAD -> [S1] -> [S4] -> NULL\n  [1] [S1] Kesariya           | Arijit Singh       | 04:28 (268s) | addr=0x556337b9d020 -> next=0x556337b9d2c0\n  [2] [S4] Apna Bana Le       | Arijit Singh       | 04:21 (261s) | addr=0x556337b9d2c0 -> next=NULL\n  Total : 2 songs | 529s (08:49)\n"
     }
   ]
 }
